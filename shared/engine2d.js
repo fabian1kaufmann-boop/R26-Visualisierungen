@@ -56,8 +56,9 @@
       ];
     }
 
-    attachProbe(onMove) {
+    attachProbe(onMove, opts = {}) {
       let down = false;
+      const clickOnly = Boolean(opts.clickOnly);
       const handle = (e) => {
         const rect = this.canvas.getBoundingClientRect();
         const [wx, wy] = this.toWorld(e.clientX - rect.left, e.clientY - rect.top);
@@ -66,12 +67,14 @@
       this.canvas.classList.add("probe");
       this.canvas.addEventListener("pointerdown", (e) => {
         down = true;
-        this.canvas.setPointerCapture(e.pointerId);
+        if (!clickOnly) this.canvas.setPointerCapture(e.pointerId);
         handle(e);
       });
-      this.canvas.addEventListener("pointermove", (e) => {
-        if (down) handle(e);
-      });
+      if (!clickOnly) {
+        this.canvas.addEventListener("pointermove", (e) => {
+          if (down) handle(e);
+        });
+      }
       this.canvas.addEventListener("pointerup", () => {
         down = false;
       });
@@ -118,7 +121,6 @@
         ctx.stroke();
       }
 
-      // Main axes if inside
       ctx.strokeStyle = "#64748b";
       ctx.lineWidth = 1.4;
       if (this.xMin <= 0 && this.xMax >= 0) {
@@ -137,12 +139,10 @@
       }
       ctx.restore();
 
-      // Frame border
       ctx.strokeStyle = "#cbd5e1";
       ctx.lineWidth = 1;
       ctx.strokeRect(ox, oy, plotW, plotH);
 
-      // Tick labels
       ctx.fillStyle = "#475569";
       ctx.font = "11px Segoe UI, sans-serif";
       ctx.textAlign = "center";
@@ -227,7 +227,6 @@
             const v11 = vals[i + 1][j + 1];
             const v01 = vals[i][j + 1];
             if (![v00, v10, v11, v01].every(Number.isFinite)) continue;
-            // Skip discontinuities where jump is huge
             const vmax = Math.max(v00, v10, v11, v01);
             const vmin = Math.min(v00, v10, v11, v01);
             if (vmax - vmin > 4.0) continue;
@@ -328,6 +327,83 @@
           lx = Math.max(6, x2 - tw - 8);
         }
         ctx.fillText(opts.label, lx, anchorY + off[1]);
+      }
+      ctx.restore();
+    }
+
+    drawCenteredArrow(m, center, vec, opts = {}) {
+      const scale = opts.scale !== undefined ? opts.scale : 0.35;
+      const maxLen = opts.maxLen || 0.7;
+      const mag = Math.hypot(vec[0], vec[1]);
+      if (!Number.isFinite(mag)) return;
+      if (mag < 1e-6) {
+        this.drawPoint(m, center, { color: opts.color || "#94a3b8", radius: 2.3 });
+        return;
+      }
+      const len = Math.min(maxLen, mag * scale);
+      const ux = (vec[0] / mag) * (0.5 * len);
+      const uy = (vec[1] / mag) * (0.5 * len);
+      const p1 = [center[0] - ux, center[1] - uy];
+      const p2 = [center[0] + ux, center[1] + uy];
+      const [px1, py1] = this.toPx(p1[0], p1[1], m);
+      const [px2, py2] = this.toPx(p2[0], p2[1], m);
+      const dist = Math.hypot(px2 - px1, py2 - py1);
+      const propHead = Math.max(4, Math.min(opts.headSize || 9, dist * 0.36));
+      this.drawArrow(m, p1, p2, {
+        color: opts.color || "#dc2626",
+        lineWidth: opts.lineWidth || 1.9,
+        headSize: propHead,
+        label: opts.label
+      });
+    }
+
+    drawPolyline(m, pts, opts = {}) {
+      if (!pts || pts.length < 2) return;
+      const { ctx, ox, oy, plotW, plotH } = m;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(ox, oy, plotW, plotH);
+      ctx.clip();
+
+      ctx.beginPath();
+      const p0 = this.toPx(pts[0][0], pts[0][1], m);
+      ctx.moveTo(p0[0], p0[1]);
+      for (let i = 1; i < pts.length; i++) {
+        const pi = this.toPx(pts[i][0], pts[i][1], m);
+        ctx.lineTo(pi[0], pi[1]);
+      }
+      if (opts.closed) ctx.closePath();
+      if (opts.fill) {
+        ctx.fillStyle = opts.fill;
+        ctx.fill();
+      }
+      if (opts.dash) ctx.setLineDash(opts.dash);
+      ctx.strokeStyle = opts.color || "#2563eb";
+      ctx.lineWidth = opts.lineWidth || 2.2;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      if (opts.arrows) {
+        const segCount = opts.closed ? pts.length : pts.length - 1;
+        for (let i = 0; i < segCount; i++) {
+          const a = pts[i];
+          const b = pts[(i + 1) % pts.length];
+          const [ax, ay] = this.toPx(a[0], a[1], m);
+          const [bx, by] = this.toPx(b[0], b[1], m);
+          const dist = Math.hypot(bx - ax, by - ay);
+          if (dist < 18) continue;
+          const mx = 0.5 * (ax + bx);
+          const my = 0.5 * (ay + by);
+          const ang = Math.atan2(by - ay, bx - ax);
+          const hs = 7.5;
+          ctx.beginPath();
+          ctx.moveTo(mx + hs * 0.5 * Math.cos(ang), my + hs * 0.5 * Math.sin(ang));
+          ctx.lineTo(mx - hs * Math.cos(ang - 0.45), my - hs * Math.sin(ang - 0.45));
+          ctx.lineTo(mx - hs * Math.cos(ang + 0.45), my - hs * Math.sin(ang + 0.45));
+          ctx.closePath();
+          ctx.fillStyle = opts.color || "#2563eb";
+          ctx.fill();
+        }
       }
       ctx.restore();
     }

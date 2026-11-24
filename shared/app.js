@@ -1,7 +1,12 @@
 (function (global) {
   "use strict";
 
-  const ALL_MODULES = [...global.Blatt05Integrals, ...global.Blatt05Fields];
+  const ALL_MODULES =
+    global.SHEET_MODULES || [
+      ...(global.Blatt05Integrals || []),
+      ...(global.Blatt05Fields || [])
+    ];
+
   let activeMod = ALL_MODULES[0];
   let activeParams = {};
   let activeState = {};
@@ -78,17 +83,24 @@
         head.appendChild(pills);
       }
 
-      const canvas = document.createElement("canvas");
-      canvas.className = "viz-canvas";
-      canvas.id = `canvas-${p.id}`;
-      activeCanvases[p.id] = canvas;
+      let stageNode;
+      if (p.type === "dom") {
+        stageNode = document.createElement("div");
+        stageNode.className = "dom-stage";
+        stageNode.id = `dom-${p.id}`;
+      } else {
+        stageNode = document.createElement("canvas");
+        stageNode.className = "viz-canvas";
+        stageNode.id = `canvas-${p.id}`;
+      }
+      activeCanvases[p.id] = stageNode;
 
       const cap = document.createElement("div");
       cap.className = "panel-caption";
       cap.textContent = p.caption;
 
       card.appendChild(head);
-      card.appendChild(canvas);
+      card.appendChild(stageNode);
       card.appendChild(cap);
       stageEl.appendChild(card);
     }
@@ -96,12 +108,17 @@
 
   function buildPresets() {
     presetsEl.innerHTML = "";
-    for (const pr of activeMod.presets || []) {
+    const list =
+      typeof activeMod.presets === "function"
+        ? activeMod.presets(activeParams)
+        : activeMod.presets || [];
+    for (const pr of list) {
       const btn = document.createElement("button");
       btn.className = "btn";
       btn.textContent = pr.label;
       btn.addEventListener("click", () => {
         Object.assign(activeParams, pr.patch);
+        buildPresets();
         buildControls();
         renderActive();
       });
@@ -156,6 +173,7 @@
           b.textContent = opt.t;
           b.addEventListener("click", () => {
             activeParams[key] = opt.v;
+            buildPresets();
             buildControls();
             renderActive();
           });
@@ -179,6 +197,15 @@
         lbl.appendChild(inp);
         lbl.appendChild(span);
         wrap.appendChild(lbl);
+      } else if (d.type === "button") {
+        const b = document.createElement("button");
+        b.className = "btn";
+        b.textContent = d.label;
+        b.addEventListener("click", () => {
+          if (d.onClick) d.onClick(activeParams, activeState);
+          renderActive();
+        });
+        wrap.appendChild(b);
       }
       controlsEl.appendChild(wrap);
     }
@@ -200,12 +227,32 @@
     }
   }
 
+  function updateMetaText() {
+    const bText =
+      typeof activeMod.badge === "function"
+        ? activeMod.badge(activeParams)
+        : activeMod.badge;
+    const bCls =
+      typeof activeMod.badgeClass === "function"
+        ? activeMod.badgeClass(activeParams)
+        : activeMod.badgeClass;
+    const ins =
+      typeof activeMod.insight === "function"
+        ? activeMod.insight(activeParams)
+        : activeMod.insight;
+
+    badgeEl.textContent = bText;
+    badgeEl.className = "badge" + (bCls ? " " + bCls : "");
+    insightEl.innerHTML = ins;
+  }
+
   function renderActive() {
+    updateMetaText();
     activeMod.render(activeCanvases, activeParams, activeState, () => {
       syncControlsFromParams();
       renderActive();
     });
-    readoutEl.innerHTML = activeMod.readout(activeParams);
+    readoutEl.innerHTML = activeMod.readout(activeParams, activeState);
   }
 
   function selectModule(id) {
@@ -219,11 +266,8 @@
       btn.classList.toggle("active", btn.dataset.modId === id);
     }
 
-    badgeEl.textContent = activeMod.badge;
-    badgeEl.className = "badge" + (activeMod.badgeClass ? " " + activeMod.badgeClass : "");
     titleEl.textContent = activeMod.title;
     subtitleEl.textContent = activeMod.subtitle;
-    insightEl.innerHTML = activeMod.insight;
 
     buildPresets();
     buildStage();

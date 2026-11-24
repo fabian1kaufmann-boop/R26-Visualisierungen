@@ -3,68 +3,46 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Blatt 05 — Visuelle Lernhilfen (Rechenmethoden für Physiker)</title>
-  <link rel="stylesheet" href="styles.css" />
+  <title>R26: Rechenmethoden — Visuelle Lernhilfen</title>
+  <link rel="stylesheet" href="shared/styles.css" />
 </head>
 <body>
-  <div class="app-shell">
-    <aside class="sidebar">
-      <div class="brand">
-        <div class="brand-tag">LMU · R26 Rechenmethoden</div>
-        <h1>Blatt 05: Visuelle Hilfen</h1>
-        <p class="brand-sub">Mehrdimensionales Integrieren II &amp; Felder I</p>
-      </div>
-
-      <nav id="problem-nav" class="nav-list" aria-label="Aufgabennavigation">
-        <!-- Populated dynamically by app.js -->
-      </nav>
-
-      <div class="sidebar-footer">
-        <p><strong>Steuerung:</strong></p>
-        <p>3D-Ansicht: Ziehen zum Drehen, Scrollen zum Zoomen.</p>
-        <p>2D-Plots: Klicken oder Ziehen, um Punkte zu verschieben.</p>
-      </div>
-    </aside>
-
-    <main class="workspace">
-      <header class="problem-header">
-        <div>
-          <span id="problem-badge" class="badge">Beispielaufgabe</span>
-          <h2 id="problem-title">Lade Aufgabe...</h2>
-          <p id="problem-subtitle" class="subtitle"></p>
-        </div>
-        <div id="preset-buttons" class="preset-row"></div>
+  <div class="portal-shell">
+    <div class="portal-container">
+      <header class="portal-hero">
+        <div class="brand-tag">LMU München · WiSe 2026/27 · R26 Rechenmethoden für Physiker</div>
+        <h1>Interaktive Visualisierungen zu den Übungsblättern</h1>
+        <p>
+          Wähle ein Übungsblatt aus, um 3D-Körper, Vektorfelder, Linienintegrale, Potentiale und Matrizen interaktiv zu erkunden.
+          Für alle aktuellen Hausaufgaben werden bewusst nur geometrische Anschauung und die gegebenen Definitionen gezeigt — keine Lösungen!
+        </p>
       </header>
 
-      <section class="content-grid">
-        <div id="canvas-stage" class="canvas-stage">
-          <!-- Canvases injected here per module -->
-        </div>
+      <main class="portal-grid">
+        <a class="portal-card" href="./Blatt06/">
+          <span class="badge">Aktuell · Ausgabe 16.11.26</span>
+          <h2>Blatt 06: Felder II. Matrizen I</h2>
+          <p>
+            Linienintegrale &amp; Potentiale (B1, H1), Divergenz-Flussbox &amp; Rotations-Schaufelrad (B2/B3, H2/H3),
+            Nabla-Felder (B4/B5), Leiter-Magnetfeld &amp; nicht-einfachzusammenhängende Gebiete (B6, H6),
+            2D-Vektorfeld-Skizzierhilfe (B7, H7) und visuelle Matrixmultiplikation (B8, H8).
+          </p>
+          <span class="portal-path">/Blatt06/</span>
+          <span class="portal-cta">Blatt 06 öffnen →</span>
+        </a>
 
-        <aside class="inspector">
-          <div class="card">
-            <h3>Parameter &amp; Steuerung</h3>
-            <div id="controls-container" class="controls-list"></div>
-          </div>
-
-          <div class="card">
-            <h3>Formeln &amp; Messwerte</h3>
-            <div id="readout-container" class="readout-box"></div>
-          </div>
-
-          <div class="card note-card">
-            <h3>Was sieht man hier?</h3>
-            <div id="insight-container" class="insight-text"></div>
-          </div>
-        </aside>
-      </section>
-    </main>
+        <a class="portal-card" href="./Blatt05/">
+          <span class="badge hw">Archiv · Ausgabe 09.11.26</span>
+          <h2>Blatt 05: Mehrdimensionales Integrieren II. Felder I</h2>
+          <p>
+            Gauß-Integrale (B1, H1), verallgemeinerte Polarkoordinaten (B2, H2), Zylinder- &amp; Kugelkoordinaten
+            (B3/B4, H3/H4), Oberflächenparametrisierungen (B5, H5) sowie Gradienten &amp; Topografie (B6/B7, H6/H7).
+          </p>
+          <span class="portal-path">/Blatt05/</span>
+          <span class="portal-cta">Blatt 05 öffnen →</span>
+        </a>
+      </main>
+    </div>
   </div>
-
-  <script src="js/engine3d.js"></script>
-  <script src="js/engine2d.js"></script>
-  <script src="js/problems_integrals.js"></script>
-  <script src="js/problems_fields.js"></script>
-  <script src="js/app.js"></script>
 </body>
 </html>
