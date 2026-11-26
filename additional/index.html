@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zusatz: Indexnotation-Übersetzer (R26 Rechenmethoden)</title>
+  <link rel="stylesheet" href="../shared/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-tag">LMU · R26 Rechenmethoden</div>
+        <h1>Zusatz: Index-Übersetzer</h1>
+        <p class="brand-sub">Beliebige 3D-Indexnotation ⇄ Vektoren</p>
+        <div class="sheet-switcher" aria-label="Bereich wechseln">
+          <a class="sheet-pill" href="../">Übersicht</a>
+          <a class="sheet-pill" href="../Blatt05/">Blatt 05</a>
+          <a class="sheet-pill" href="../Blatt06/">Blatt 06</a>
+          <a class="sheet-pill active" href="./">Zusatz</a>
+        </div>
+      </div>
+
+      <div class="nav-list">
+        <div class="nav-section-label">Schnell-Beispiele</div>
+        <div id="sidebar-examples" style="display:flex;flex-direction:column;gap:4px;"></div>
+      </div>
+
+      <div class="sidebar-footer">
+        <p><strong>Syntax-Tipps:</strong></p>
+        <p>Indizes mit Unterstrich: <code>u_i</code>, <code>A_ij</code>, <code>ε_ijk</code>, <code>δ_ij</code>, <code>∂_j</code></p>
+        <p>ASCII-Kürzel: <code>eps_ijk</code>, <code>delta_ij</code>, <code>del_j</code>, <code>d_j</code></p>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <header class="problem-header">
+        <div>
+          <span class="badge">Zusatz-Werkzeug · 3D Kartesisch</span>
+          <h2>Allgemeiner Indexnotation-Übersetzer</h2>
+          <p class="subtitle">
+            Tippe einen beliebigen 3D-Indexausdruck ein (z.B. <code>ε_ijk u_j w_k</code> oder <code>ε_ijk ε_klm u_j ∂_l w_m</code>) und sieh sofort die ausgeschriebenen (x, y, z)-Komponenten, Levi-Civita-Terme und Index-Verknüpfungen.
+          </p>
+        </div>
+      </header>
+
+      <section class="content-grid">
+        <div class="canvas-stage">
+          <div class="panel-card">
+            <div class="panel-title-row">
+              <div class="panel-title">Eingabe &amp; direkte Übersetzung</div>
+            </div>
+
+            <div class="dom-stage" id="translator-stage">
+              <div class="idx-input-row">
+                <input
+                  id="expr-input"
+                  class="idx-input"
+                  type="text"
+                  value="ε_ijk u_j w_k"
+                  placeholder="z.B. ε_ijk u_j w_k oder A_ij v_j"
+                  aria-label="Index-Ausdruck eingeben"
+                />
+              </div>
+
+              <div class="sym-btn-row" id="sym-buttons" aria-label="Symbole einfügen"></div>
+              <div class="example-chips" id="example-chips" aria-label="Beispiele laden"></div>
+
+              <div id="translator-output" style="display:flex;flex-direction:column;gap:12px;"></div>
+            </div>
+
+            <div class="panel-caption">
+              Fahre über einen farbigen Index (grün = frei, blau/gelb/lila = Summationsindex), um alle zugehörigen Komponenten im Ergebnis hervorzuheben.
+            </div>
+          </div>
+        </div>
+
+        <aside class="inspector">
+          <div class="card">
+            <h3>Darstellung &amp; Optionen</h3>
+            <div class="controls-list">
+              <label class="check-row">
+                <input type="checkbox" id="opt-xyz" checked />
+                <span>Komponenten als x, y, z (statt 1, 2, 3)</span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" id="opt-schwarz" checked />
+                <span>Satz von Schwarz (∂_j ∂_k = ∂_k ∂_j)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Analyse &amp; Indizes</h3>
+            <div id="translator-readout" class="readout-box"></div>
+          </div>
+
+          <div class="card note-card">
+            <h3>Einstein-Summenkonvention</h3>
+            <div class="insight-text">
+              <p><strong>Freier Index (grün):</strong> Kommt genau <strong>1×</strong> pro Term vor und bestimmt den Rang (0 = Skalar, 1 = Vektor, 2 = 3×3-Matrix).</p>
+              <p><strong>Dummy-Index (blau/gelb/lila):</strong> Kommt genau <strong>2×</strong> im selben Term vor und wird automatisch über <code>x, y, z</code> summiert.</p>
+              <p>Kommt ein Index 3× vor oder passen freie Indizes zwischen <code>+</code>/<code>−</code> nicht zusammen, zeigt der Übersetzer den Regelverstoß direkt an.</p>
+            </div>
+          </div>
+        </aside>
+      </section>
+    </main>
+  </div>
+
+  <script src="../shared/index_engine.js"></script>
+  <script src="translator.js"></script>
+</body>
+</html>

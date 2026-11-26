@@ -17,6 +17,7 @@
           <a class="sheet-pill" href="../">Übersicht</a>
           <a class="sheet-pill" href="../Blatt05/">Blatt 05</a>
           <a class="sheet-pill active" href="./">Blatt 06</a>
+          <a class="sheet-pill" href="../additional/">Zusatz</a>
         </div>
       </div>
 
@@ -68,10 +69,16 @@
 
   <script src="../shared/engine3d.js"></script>
   <script src="../shared/engine2d.js"></script>
+  <script src="../shared/index_engine.js"></script>
   <script src="problems_fields2.js"></script>
+  <script src="problems_indexlab.js"></script>
   <script src="problems_matrices.js"></script>
   <script>
-    window.SHEET_MODULES = [...window.Blatt06Fields, ...window.Blatt06Matrices];
+    window.SHEET_MODULES = [
+      ...window.Blatt06Fields,
+      ...window.Blatt06IndexLab,
+      ...window.Blatt06Matrices
+    ];
   </script>
   <script src="../shared/app.js"></script>
 </body>
