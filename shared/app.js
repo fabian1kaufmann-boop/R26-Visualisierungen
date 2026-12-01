@@ -48,10 +48,19 @@
 
   function buildStage() {
     stageEl.innerHTML = "";
-    stageEl.className = "canvas-stage" + (activeMod.layout === "split" ? " split" : "");
+    const layout =
+      typeof activeMod.layout === "function"
+        ? activeMod.layout(activeParams)
+        : activeMod.layout;
+    stageEl.className = "canvas-stage" + (layout === "split" ? " split" : "");
     activeCanvases = {};
 
-    for (const p of activeMod.panels) {
+    const panels =
+      typeof activeMod.panels === "function"
+        ? activeMod.panels(activeParams)
+        : activeMod.panels;
+
+    for (const p of panels) {
       const card = document.createElement("div");
       card.className = "panel-card";
 
@@ -75,7 +84,7 @@
           b.className = "view-pill";
           b.textContent = v.label;
           b.addEventListener("click", () => {
-            const sc = activeState.sc3d;
+            const sc = activeState["sc_" + p.id] || activeState.sc3d;
             if (sc) sc.setView(v.yaw, v.pitch);
           });
           pills.appendChild(b);
@@ -118,6 +127,10 @@
       btn.textContent = pr.label;
       btn.addEventListener("click", () => {
         Object.assign(activeParams, pr.patch);
+        if (pr.rebuildStage) {
+          activeState = {};
+          buildStage();
+        }
         buildPresets();
         buildControls();
         renderActive();
@@ -173,6 +186,10 @@
           b.textContent = opt.t;
           b.addEventListener("click", () => {
             activeParams[key] = opt.v;
+            if (d.rebuildStage) {
+              activeState = {};
+              buildStage();
+            }
             buildPresets();
             buildControls();
             renderActive();

@@ -1131,3 +1131,319 @@ input[type="range"] {
     grid-template-columns: 1fr;
   }
 }
+
+/* =========================================================================
+   Blatt 07: Gauß-Jordan, Laplace Cofactors & Dimension Pipelines
+   ========================================================================= */
+.aug-mat {
+  display: inline-grid;
+  gap: 4px;
+  padding: 8px 10px;
+  border-left: 2.5px solid #1e293b;
+  border-right: 2.5px solid #1e293b;
+  border-radius: 6px;
+  background: #ffffff;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 13px;
+  align-items: center;
+}
+
+.aug-cell {
+  min-width: 42px;
+  height: 32px;
+  padding: 0 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.aug-cell.rhs {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1e40af;
+}
+
+.aug-cell.pivot {
+  background: #dcfce7;
+  border-color: #4ade80;
+  color: #166534;
+  font-weight: 700;
+}
+
+.aug-cell.warn {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #991b1b;
+  font-weight: 700;
+}
+
+.aug-sep {
+  width: 2px;
+  height: 28px;
+  background: #475569;
+  justify-self: center;
+}
+
+.gauss-step-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cof-pos {
+  background: #dcfce7 !important;
+  border-color: #4ade80 !important;
+  color: #166534 !important;
+}
+
+.cof-neg {
+  background: #fee2e2 !important;
+  border-color: #fca5a5 !important;
+  color: #991b1b !important;
+}
+
+.cof-zero {
+  opacity: 0.48;
+}
+
+.cof-minor {
+  background: #eff6ff !important;
+  border-color: #93c5fd !important;
+}
+
+.pipe-flow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 10px 8px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+
+.pipe-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  border: 2px solid #cbd5e1;
+  background: #f8fafc;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-weight: 700;
+  font-size: 12.5px;
+  flex: 1 1 118px;
+  min-width: 112px;
+  text-align: center;
+}
+
+.pipe-node.bottleneck {
+  border-color: #dc2626;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.pipe-node.wide {
+  border-color: #2563eb;
+  background: #eff6ff;
+  color: #1e40af;
+}
+
+.pipe-arrow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+  flex-shrink: 0;
+}
+
+/* Plane / vector row tags & column pills */
+.eq-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 5px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.eq-tag.e1 {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+}
+
+.eq-tag.e2 {
+  background: #dbeafe;
+  color: #1e40af;
+  border: 1px solid #93c5fd;
+}
+
+.eq-tag.e3 {
+  background: #d1fae5;
+  color: #065f46;
+  border: 1px solid #6ee7b7;
+}
+
+.eq-tag.e3w {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+
+/* Visual 4-corner commutative square for B3 / H3 */
+.comm-diag {
+  display: grid;
+  grid-template-columns: minmax(68px, auto) 1fr minmax(68px, auto);
+  grid-template-rows: auto auto auto;
+  align-items: center;
+  justify-items: center;
+  gap: 4px 8px;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+.comm-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  width: 100%;
+  text-align: center;
+}
+
+.comm-node.old {
+  background: #eff6ff;
+  border: 1.5px solid #93c5fd;
+  color: #1e40af;
+}
+
+.comm-node.new {
+  background: #ecfdf5;
+  border: 1.5px solid #6ee7b7;
+  color: #065f46;
+}
+
+.comm-node small {
+  font-family: "Segoe UI", sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.comm-h-arrow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  font-size: 12px;
+  font-weight: 700;
+  color: #6d28d9;
+}
+
+.comm-h-line {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  color: #7c3aed;
+}
+
+.comm-h-line::before {
+  content: "";
+  flex: 1;
+  height: 2px;
+  background: #7c3aed;
+}
+
+.comm-h-line::after {
+  content: "▶";
+  font-size: 10px;
+  margin-left: -2px;
+}
+
+.comm-v-arrows {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #334155;
+  padding: 2px 0;
+}
+
+/* Laplace sub-minor visual strip (B4) */
+.subminor-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 12.5px;
+}
+
+.subminor-term {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.subminor-term.zero {
+  opacity: 0.5;
+  font-size: 11.5px;
+}
+
+.mini-det {
+  display: inline-grid;
+  gap: 2px;
+  padding: 2px 5px;
+  border-left: 1.8px solid #334155;
+  border-right: 1.8px solid #334155;
+  background: #eff6ff;
+  font-size: 11px;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.mini-det span {
+  min-width: 16px;
+  padding: 0 2px;
+}
+
+.pipe-svg {
+  width: 66px;
+  height: 52px;
+  display: block;
+}
