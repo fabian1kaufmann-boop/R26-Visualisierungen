@@ -18,8 +18,9 @@
       title: "(i) Antisymmetrie von ε",
       formula: (iCls) =>
         `= −ε<sub><span class="idx-pill ${iCls}" data-idx="i">i</span><span class="idx-pill idx-d1" data-idx="k">k</span><span class="idx-pill idx-d0" data-idx="j">j</span></sub> ∂<sub><span class="idx-pill idx-d0" data-idx="j">j</span></sub> ∂<sub><span class="idx-pill idx-d1" data-idx="k">k</span></sub> f`,
-      desc: "Vertauschen zweier Nachbarindizes (j ↔ k) im Levi-Civita-Symbol zieht ein Minuszeichen vor den Ausdruck.",
+      desc: "Vertauschen zweier Nachbarindizes (j ↔ k) im Levi-Civita-Symbol zieht ein Minuszeichen vor den Ausdruck — die Gesamtsumme ändert ihren Wert dadurch NICHT.",
       sign: -1,
+      swapEps: true,
       swapDeriv: false,
       schwarz: false
     },
@@ -29,6 +30,7 @@
         `= −ε<sub><span class="idx-pill ${iCls}" data-idx="i">i</span><span class="idx-pill idx-d0" data-idx="j">j</span><span class="idx-pill idx-d1" data-idx="k">k</span></sub> ∂<sub><span class="idx-pill idx-d1" data-idx="k">k</span></sub> ∂<sub><span class="idx-pill idx-d0" data-idx="j">j</span></sub> f`,
       desc: "j und k sind Summationsindizes (laufen beide über x, y, z). Umbenennen ändert nur die Buchstaben — die konkrete Summe rechts bleibt exakt gleich!",
       sign: -1,
+      swapEps: false,
       swapDeriv: true,
       schwarz: false
     },
@@ -183,15 +185,38 @@
       if (ch === "l") return "idx-d2";
       return "idx-d3";
     },
-    attachHoverHandlers(root, s, renderFn) {
+    updateHoverHighlights(root, s) {
+      root.querySelectorAll("[data-idx]").forEach((el) => {
+        el.classList.toggle("idx-active", Boolean(s.hoverIdx && el.dataset.idx === s.hoverIdx));
+      });
+      root.querySelectorAll(".term-chip[data-indices]").forEach((el) => {
+        const list = el.dataset.indices ? el.dataset.indices.split(",") : [];
+        el.classList.toggle("hi", Boolean(s.hoverIdx && list.includes(s.hoverIdx)));
+      });
+      root.querySelectorAll(".lc-cell[data-j][data-k]").forEach((el) => {
+        const j = parseInt(el.dataset.j, 10);
+        const k = parseInt(el.dataset.k, 10);
+        el.classList.toggle("lc-hi", Boolean(s.hoverPair && s.hoverPair[0] === j && s.hoverPair[1] === k));
+      });
+      root.querySelectorAll(".vec-row[data-vec]").forEach((el) => {
+        const c = parseInt(el.dataset.c, 10);
+        const vec = el.dataset.vec;
+        const on =
+          vec === "u"
+            ? s.hoverIdx === "j" || (s.hoverPair && s.hoverPair[0] === c)
+            : s.hoverIdx === "k" || (s.hoverPair && s.hoverPair[1] === c);
+        el.classList.toggle("hi", Boolean(on));
+      });
+    },
+    attachHoverHandlers(root, s) {
       root.querySelectorAll("[data-idx]").forEach((el) => {
         el.addEventListener("mouseenter", () => {
           s.hoverIdx = el.dataset.idx;
-          renderFn();
+          this.updateHoverHighlights(root, s);
         });
         el.addEventListener("mouseleave", () => {
           s.hoverIdx = null;
-          renderFn();
+          this.updateHoverHighlights(root, s);
         });
       });
     },
@@ -207,7 +232,7 @@
 
       const exprHTML = `
         <div class="idx-expr-bar">
-          <span>[ ${parity < 0 ? "−" : ""}(u × w) ]<sub><span class="idx-pill idx-free${s.hoverIdx === "i" ? " idx-active" : ""}" data-idx="i">i</span></sub></span>
+          <span>${parity < 0 ? `<span style="color:#dc2626;font-weight:700;">−</span>` : ""}(u × w)<sub><span class="idx-pill idx-free${s.hoverIdx === "i" ? " idx-active" : ""}" data-idx="i">i</span></sub></span>
           <span>=</span>
           <span>ε<sub>${idxPills}</sub></span>
           <span>u<sub><span class="idx-pill idx-d0${s.hoverIdx === "j" ? " idx-active" : ""}" data-idx="j">j</span></sub></span>
@@ -313,7 +338,7 @@
             ${[0, 1, 2]
               .map((c) => {
                 const isRowHi = hiCoord === c || idxHi;
-                return `<div class="vec-row${isRowHi ? " hi" : ""}"><span class="vec-label">${COORDS[c]}:</span><span>${sym}<sub>${COORDS[c]}</sub></span></div>`;
+                return `<div class="vec-row${isRowHi ? " hi" : ""}" data-vec="${sym}" data-c="${c}"><span class="vec-label">${COORDS[c]}:</span><span>${sym}<sub>${COORDS[c]}</sub></span></div>`;
               })
               .join("")}
           </div>
@@ -346,11 +371,11 @@
       gridCard.querySelectorAll(".lc-cell").forEach((cell) => {
         cell.addEventListener("mouseenter", () => {
           s.hoverPair = [parseInt(cell.dataset.j, 10), parseInt(cell.dataset.k, 10)];
-          this.render( { lab: root }, s, {}, syncUI );
+          this.updateHoverHighlights(root, s);
         });
         cell.addEventListener("mouseleave", () => {
           s.hoverPair = null;
-          this.render( { lab: root }, s, {}, syncUI );
+          this.updateHoverHighlights(root, s);
         });
       });
 
@@ -389,11 +414,10 @@
       });
 
       // Side-by-side: what happens in concrete x, y, z terms for component freeI
-      const ast = IE.parseAndValidate(
-        step.swapDeriv ? `${step.sign < 0 ? "-" : ""}ε_ijk ∂_k ∂_j f` : `${step.sign < 0 ? "-" : ""}ε_ijk ∂_j ∂_k f`
-      );
+      const epsSym = step.swapEps ? "ε_ikj" : "ε_ijk";
+      const derivPart = step.swapDeriv ? "∂_k ∂_j f" : "∂_j ∂_k f";
+      const ast = IE.parseAndValidate(`${step.sign < 0 ? "-" : ""}${epsSym} ${derivPart}`);
       const exp = IE.expandCartesian(ast, { useXYZ: true, schwarz: step.schwarz });
-      const ent = exp.entries[s.freeI];
 
       const split = document.createElement("div");
       split.className = "idx-split";
@@ -408,15 +432,13 @@
           ${
             step.schwarz
               ? `<span class="term-zero">0  (hebt sich durch Schwarz exakt auf!)</span>`
-              : step.sign > 0
-              ? `(+1) ∂<sub>${COORDS[jIdx]}</sub>∂<sub>${COORDS[kIdx]}</sub>f + (−1) ∂<sub>${COORDS[kIdx]}</sub>∂<sub>${COORDS[jIdx]}</sub>f`
               : step.swapDeriv
               ? `(−1) ∂<sub>${COORDS[kIdx]}</sub>∂<sub>${COORDS[jIdx]}</sub>f + (+1) ∂<sub>${COORDS[jIdx]}</sub>∂<sub>${COORDS[kIdx]}</sub>f`
-              : `(−1) ∂<sub>${COORDS[jIdx]}</sub>∂<sub>${COORDS[kIdx]}</sub>f + (+1) ∂<sub>${COORDS[kIdx]}</sub>∂<sub>${COORDS[jIdx]}</sub>f`
+              : `(+1) ∂<sub>${COORDS[jIdx]}</sub>∂<sub>${COORDS[kIdx]}</sub>f + (−1) ∂<sub>${COORDS[kIdx]}</sub>∂<sub>${COORDS[jIdx]}</sub>f`
           }
         </div>
         <div style="font-size:12.5px;color:#475569;">
-          Vergleiche Schritt (i) und Schritt (ii): Die beiden konkreten Terme in (x, y, z) ändern nur ihre Reihenfolge, die Summe ist identisch!
+          Beachte: Schritt 0, Schritt (i) und Schritt (ii) liefern rechts exakt dieselbe Vektorsumme — erst Schwarz in Schritt (iii) setzt sie zu 0!
         </div>
       `;
 
@@ -562,7 +584,27 @@
       else if (s.tab === "b4") this.renderB4(root, s, syncUI);
       else this.renderB5(root, s, syncUI);
 
-      this.attachHoverHandlers(root, s, () => this.render(stages, s, _state, syncUI));
+      const trapsCard = document.createElement("div");
+      trapsCard.className = "idx-card";
+      trapsCard.style.marginTop = "2px";
+      trapsCard.innerHTML = `
+        <h4>3 typische Index-Fallen (v. Delft)</h4>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;font-size:12.5px;color:#334155;">
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;padding:8px 10px;">
+            <strong>1. Max. 2× derselbe Index:</strong><br/>In einem Term darf ein Index höchstens doppelt vorkommen (<code>ε_ijk u_i w_i</code> ist verboten, da <code>i</code> 3× vorkommt).
+          </div>
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;padding:8px 10px;">
+            <strong>2. Vor Kontraktion sortieren:</strong><br/>Für <code>ε_ijk ε_klm</code> zuerst zyklisch auf <code>ε_kij ε_klm</code> schieben (kein Vorzeichenwechsel), bevor <code>δ_il δ_jm − δ_im δ_jl</code> greift.
+          </div>
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;padding:8px 10px;">
+            <strong>3. Dummy-Namen vs. Vorzeichen:</strong><br/>Umbenennen <code>j ↔ k</code> ändert nie das Vorzeichen einer Summe — nur das Vertauschen in <code>ε_ijk</code> tut es.
+          </div>
+        </div>
+      `;
+      root.appendChild(trapsCard);
+
+      this.attachHoverHandlers(root, s);
+      this.updateHoverHighlights(root, s);
     },
     readout(s) {
       if (s.tab === "levi") {

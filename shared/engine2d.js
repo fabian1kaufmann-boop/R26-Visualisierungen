@@ -287,13 +287,18 @@
     }
 
     drawArrow(m, p1, p2, opts = {}) {
-      const { ctx } = m;
+      const { ctx, ox, oy, plotW, plotH } = m;
       const [x1, y1] = this.toPx(p1[0], p1[1], m);
       const [x2, y2] = this.toPx(p2[0], p2[1], m);
       const dx = x2 - x1;
       const dy = y2 - y1;
       const dist = Math.hypot(dx, dy);
       ctx.save();
+      if (opts.clip) {
+        ctx.beginPath();
+        ctx.rect(ox, oy, plotW, plotH);
+        ctx.clip();
+      }
       ctx.beginPath();
       if (opts.dash) ctx.setLineDash(opts.dash);
       ctx.moveTo(x1, y1);
@@ -409,9 +414,14 @@
     }
 
     drawPoint(m, p, opts = {}) {
-      const { ctx } = m;
+      const { ctx, ox, oy, plotW, plotH } = m;
       const [px, py] = this.toPx(p[0], p[1], m);
       ctx.save();
+      if (opts.clip) {
+        ctx.beginPath();
+        ctx.rect(ox, oy, plotW, plotH);
+        ctx.clip();
+      }
       ctx.beginPath();
       ctx.arc(px, py, opts.radius || 5, 0, Math.PI * 2);
       ctx.fillStyle = opts.color || "#111827";
@@ -427,6 +437,89 @@
         let lx = px + off[0];
         if (lx + tw > m.w - 6) lx = Math.max(6, px - tw - 8);
         ctx.fillText(opts.label, lx, py + off[1]);
+      }
+      ctx.restore();
+    }
+
+    drawFilledBand(m, pts, opts = {}) {
+      if (!pts || pts.length < 3) return;
+      const { ctx, ox, oy, plotW, plotH } = m;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(ox, oy, plotW, plotH);
+      ctx.clip();
+      ctx.beginPath();
+      const p0 = this.toPx(pts[0][0], pts[0][1], m);
+      ctx.moveTo(p0[0], p0[1]);
+      for (let i = 1; i < pts.length; i++) {
+        const pi = this.toPx(pts[i][0], pts[i][1], m);
+        ctx.lineTo(pi[0], pi[1]);
+      }
+      ctx.closePath();
+      ctx.fillStyle = opts.fill || "rgba(16, 185, 129, 0.28)";
+      ctx.fill();
+      if (opts.color) {
+        if (opts.dash) ctx.setLineDash(opts.dash);
+        ctx.strokeStyle = opts.color;
+        ctx.lineWidth = opts.lineWidth || 1.6;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    drawSignedArea(m, pts, opts = {}) {
+      if (!pts || pts.length < 2) return;
+      const { ctx, ox, oy, plotW, plotH } = m;
+      const xCut = opts.xCut !== undefined ? opts.xCut : Infinity;
+      const posFill = opts.posFill || "rgba(16, 185, 129, 0.34)";
+      const negFill = opts.negFill || "rgba(220, 38, 38, 0.30)";
+      const futPosFill = opts.futurePosFill || "rgba(16, 185, 129, 0.08)";
+      const futNegFill = opts.futureNegFill || "rgba(220, 38, 38, 0.08)";
+
+      const fillTrap = (x0, y0, x1, y1, isPast) => {
+        const avg = 0.5 * (y0 + y1);
+        if (Math.abs(y0) < 1e-12 && Math.abs(y1) < 1e-12) return;
+        const positive = avg >= 0;
+        const fill = isPast ? (positive ? posFill : negFill) : positive ? futPosFill : futNegFill;
+        const a0 = this.toPx(x0, 0, m);
+        const b0 = this.toPx(x0, y0, m);
+        const b1 = this.toPx(x1, y1, m);
+        const a1 = this.toPx(x1, 0, m);
+        ctx.beginPath();
+        ctx.moveTo(a0[0], a0[1]);
+        ctx.lineTo(b0[0], b0[1]);
+        ctx.lineTo(b1[0], b1[1]);
+        ctx.lineTo(a1[0], a1[1]);
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+      };
+
+      const splitZeroAndFill = (x0, y0, x1, y1, isPast) => {
+        if ((y0 > 0 && y1 < 0) || (y0 < 0 && y1 > 0)) {
+          const xz = x0 + (-y0 / (y1 - y0)) * (x1 - x0);
+          fillTrap(x0, y0, xz, 0, isPast);
+          fillTrap(xz, 0, x1, y1, isPast);
+        } else {
+          fillTrap(x0, y0, x1, y1, isPast);
+        }
+      };
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(ox, oy, plotW, plotH);
+      ctx.clip();
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [x0, y0] = pts[i];
+        const [x1, y1] = pts[i + 1];
+        if (!Number.isFinite(y0) || !Number.isFinite(y1)) continue;
+        if (x0 < xCut && x1 > xCut) {
+          const yc = y0 + ((xCut - x0) / (x1 - x0)) * (y1 - y0);
+          splitZeroAndFill(x0, y0, xCut, yc, true);
+          splitZeroAndFill(xCut, yc, x1, y1, false);
+        } else {
+          splitZeroAndFill(x0, y0, x1, y1, x1 <= xCut);
+        }
       }
       ctx.restore();
     }

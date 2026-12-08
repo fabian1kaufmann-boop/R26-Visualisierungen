@@ -11,6 +11,31 @@
   let activeParams = {};
   let activeState = {};
   let activeCanvases = {};
+  let animFrame = null;
+  let animLastTs = 0;
+
+  function stopAnim(updateBtn = true) {
+    if (animFrame !== null) {
+      cancelAnimationFrame(animFrame);
+      animFrame = null;
+      animLastTs = 0;
+    }
+    if (updateBtn) {
+      const b = document.getElementById("play-anim-btn");
+      if (b) {
+        b.textContent = "▶ Abspielen";
+        b.classList.remove("active");
+      }
+    }
+  }
+
+  function cloneDefaults(defs) {
+    const out = {};
+    for (const [k, v] of Object.entries(defs || {})) {
+      out[k] = Array.isArray(v) ? [...v] : v;
+    }
+    return out;
+  }
 
   const navEl = document.getElementById("problem-nav");
   const badgeEl = document.getElementById("problem-badge");
@@ -62,7 +87,7 @@
 
     for (const p of panels) {
       const card = document.createElement("div");
-      card.className = "panel-card";
+      card.className = "panel-card" + (p.fullWidth ? " full-width" : "");
 
       const head = document.createElement("div");
       head.className = "panel-title-row";
@@ -99,7 +124,7 @@
         stageNode.id = `dom-${p.id}`;
       } else {
         stageNode = document.createElement("canvas");
-        stageNode.className = "viz-canvas";
+        stageNode.className = "viz-canvas" + (p.compact ? " compact" : "");
         stageNode.id = `canvas-${p.id}`;
       }
       activeCanvases[p.id] = stageNode;
@@ -126,6 +151,7 @@
       btn.className = "btn";
       btn.textContent = pr.label;
       btn.addEventListener("click", () => {
+        stopAnim();
         Object.assign(activeParams, pr.patch);
         if (pr.rebuildStage) {
           activeState = {};
@@ -141,7 +167,55 @@
 
   function buildControls() {
     controlsEl.innerHTML = "";
+    const animKeyName =
+      typeof activeMod.animKey === "function"
+        ? activeMod.animKey(activeParams)
+        : activeMod.animKey;
     const defs = activeMod.controls(activeParams);
+    const animDef = animKeyName
+      ? defs.find((d) => d.type === "range" && (d.alias || d.key) === animKeyName)
+      : null;
+    if (animDef) {
+      const bar = document.createElement("div");
+      bar.className = "play-row";
+      const playBtn = document.createElement("button");
+      playBtn.id = "play-anim-btn";
+      playBtn.className = "play-btn" + (animFrame !== null ? " active" : "");
+      playBtn.textContent = animFrame !== null ? "⏸ Pause" : "▶ Abspielen";
+      playBtn.addEventListener("click", () => {
+        if (animFrame !== null) {
+          stopAnim();
+          return;
+        }
+        const key = animDef.alias || animDef.key;
+        const lo = animDef.min;
+        const hi = animDef.max;
+        if (activeParams[key] >= hi - 1e-6) activeParams[key] = lo;
+        playBtn.textContent = "⏸ Pause";
+        playBtn.classList.add("active");
+        animLastTs = 0;
+        const tick = (ts) => {
+          if (animFrame === null) return;
+          if (!animLastTs) animLastTs = ts;
+          const dt = Math.min(0.08, (ts - animLastTs) / 1000);
+          animLastTs = ts;
+          let cur = activeParams[key] + ((hi - lo) / 6.0) * dt;
+          if (cur > hi) cur = lo + (cur - hi);
+          const step = animDef.step || 0.01;
+          activeParams[key] = Math.min(hi, Math.max(lo, cur));
+          const valEl = document.getElementById(`val-${key}`);
+          if (valEl) valEl.textContent = animDef.hideValue ? (animDef.hiddenText || "aktiv") : Number(activeParams[key]).toFixed(2);
+          const inpEl = document.getElementById(`ctrl-${key}`);
+          if (inpEl) inpEl.value = activeParams[key];
+          renderActive();
+          animFrame = requestAnimationFrame(tick);
+        };
+        animFrame = requestAnimationFrame(tick);
+      });
+      bar.appendChild(playBtn);
+      controlsEl.appendChild(bar);
+    }
+
     for (const d of defs) {
       const key = d.alias || d.key;
       const wrap = document.createElement("div");
@@ -167,6 +241,7 @@
         inp.value = activeParams[key];
         inp.id = `ctrl-${key}`;
         inp.addEventListener("input", () => {
+          stopAnim();
           activeParams[key] = parseFloat(inp.value);
           val.textContent = d.hideValue ? (d.hiddenText || "aktiv") : Number(activeParams[key]).toFixed(2);
           renderActive();
@@ -185,6 +260,7 @@
           b.className = "seg-btn" + (activeParams[key] === opt.v ? " active" : "");
           b.textContent = opt.t;
           b.addEventListener("click", () => {
+            stopAnim();
             activeParams[key] = opt.v;
             if (d.rebuildStage) {
               activeState = {};
@@ -286,10 +362,11 @@
   }
 
   function selectModule(id) {
+    stopAnim(false);
     const found = ALL_MODULES.find((m) => m.id === id);
     if (!found) return;
     activeMod = found;
-    activeParams = { ...found.defaults };
+    activeParams = cloneDefaults(found.defaults);
     activeState = {};
 
     for (const btn of navEl.querySelectorAll(".nav-btn")) {
@@ -304,7 +381,7 @@
     buildControls();
     renderActive();
     window.scrollTo({ top: 0, behavior: "instant" });
-    const mainEl = document.querySelector(".main");
+    const mainEl = document.querySelector(".workspace");
     if (mainEl) mainEl.scrollTop = 0;
   }
 

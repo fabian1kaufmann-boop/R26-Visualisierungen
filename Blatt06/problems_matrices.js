@@ -83,7 +83,7 @@
     title: "Visuelle Matrixmultiplikation (Zeile × Spalte)",
     subtitle: "Dimensionsprüfung (m × k₁) · (k₂ × n) und interaktive Hervorhebung von Zeile i und Spalte j.",
     layout: "single",
-    defaults: { mode: "b8", pair: "PQ", selRow: 0, selCol: 0 },
+    defaults: { mode: "b8", pair: "PQ", viewMode: "dot", selRow: 0, selCol: 0 },
     presets: (s) =>
       s.mode === "b8"
         ? [
@@ -94,21 +94,22 @@
             { label: "QQ (3×3 · 3×3)", patch: { pair: "QQ", selRow: 0, selCol: 0 } }
           ]
         : [
-            { label: "PQ", patch: { pair: "PQ", selRow: 0, selCol: 0 } },
-            { label: "PR", patch: { pair: "PR", selRow: 0, selCol: 0 } },
-            { label: "RQ", patch: { pair: "RQ", selRow: 0, selCol: 0 } },
-            { label: "RR", patch: { pair: "RR", selRow: 0, selCol: 0 } }
+            { label: "Test: PQ", patch: { pair: "PQ", selRow: 0, selCol: 0 } },
+            { label: "Test: QP", patch: { pair: "QP", selRow: 0, selCol: 0 } },
+            { label: "Test: PR", patch: { pair: "PR", selRow: 0, selCol: 0 } },
+            { label: "Test: PP", patch: { pair: "PP", selRow: 0, selCol: 0 } },
+            { label: "Test: RQ", patch: { pair: "RQ", selRow: 0, selCol: 0 } }
           ],
     panels: [
       {
         id: "mat",
         type: "dom",
         title: "Interaktive Matrixmultiplikation A · B = C",
-        caption: "Klicke oder fahre über ein Element C_{ij} in der Ergebnismatrix, um die passende Zeile aus A und Spalte aus B hervorzuheben."
+        caption: "Klicke oder fahre über ein Element Cⁱⱼ in der Ergebnismatrix, um die beteiligten Einträge in A und B hervorzuheben."
       }
     ],
-    controls() {
-      return [
+    controls(s) {
+      const list = [
         {
           type: "seg",
           key: "mode",
@@ -135,6 +136,18 @@
           ]
         }
       ];
+      if (s.mode === "b8") {
+        list.push({
+          type: "seg",
+          key: "viewMode",
+          label: "Darstellung (B8)",
+          options: [
+            { v: "dot", t: "Zeile × Spalte" },
+            { v: "col", t: "Spalten-Kombination" }
+          ]
+        });
+      }
+      return list;
     },
     getMatrices(s) {
       const set = SETS[s.mode];
@@ -158,7 +171,7 @@
       lbl.textContent = title;
       const grid = document.createElement("div");
       grid.className = "mat-grid";
-      grid.style.gridTemplateColumns = `repeat(${cols}, minmax(44px, auto))`;
+      grid.style.gridTemplateColumns = `repeat(${cols}, minmax(36px, auto))`;
 
       for (let i = 0; i < mat.length; i++) {
         for (let j = 0; j < cols; j++) {
@@ -211,9 +224,11 @@
         s.selCol = selC;
       }
 
+      const isColView = !isHW && s.viewMode === "col";
+
       board.appendChild(
         this.buildMatHTML(`${info.nameA} (${info.m}×${info.k1})`, info.A, {
-          hiRow: info.valid ? selR : -1
+          hiRow: info.valid && !isColView ? selR : -1
         })
       );
 
@@ -241,6 +256,7 @@
 
         board.appendChild(
           this.buildMatHTML(`${s.pair} (${info.m}×${info.n})`, dispC, {
+            hiCol: isColView ? selC : -1,
             hiCell: [selR, selC],
             onSelect: (ri, cj) => {
               if (s.selRow === ri && s.selCol === cj) return;
@@ -257,18 +273,35 @@
       if (info.valid) {
         const detail = document.createElement("div");
         detail.className = "mat-dot-detail";
-        const terms = [];
-        let sum = 0;
-        for (let t = 0; t < info.k1; t++) {
-          const av = info.A[selR][t];
-          const bv = info.B[t][selC];
-          terms.push(fmtTerm(av, bv));
-          sum += av * bv;
+        const idxHTML = `(${info.nameA}${info.nameB})<sup>${selR + 1}</sup><sub>${selC + 1}</sub>`;
+        if (isHW) {
+          const symTerms = [];
+          for (let t = 0; t < info.k1; t++) {
+            symTerms.push(`${info.nameA}<sup>${selR + 1}</sup><sub>${t + 1}</sub>·${info.nameB}<sup>${t + 1}</sup><sub>${selC + 1}</sub>`);
+          }
+          detail.innerHTML = `${idxHTML} = ${symTerms.join(" + ")} = ?  (selbst aus den hervorgehobenen Einträgen berechnen)`;
+        } else if (isColView) {
+          const colTerms = [];
+          for (let t = 0; t < info.k1; t++) {
+            const colVec = info.A.map((row) => row[t]).join(", ");
+            const w = info.B[t][selC];
+            const ws = w < 0 ? `(${w})` : `${w}`;
+            colTerms.push(`${ws}·(${colVec})ᵀ`);
+          }
+          const resMat = mulMat(info.A, info.B);
+          const resCol = resMat.map((row) => row[selC]).join(", ");
+          detail.innerHTML = `Spalte ${selC + 1} von ${s.pair} = ${colTerms.join(" + ")} = (${resCol})ᵀ`;
+        } else {
+          const terms = [];
+          let sum = 0;
+          for (let t = 0; t < info.k1; t++) {
+            const av = info.A[selR][t];
+            const bv = info.B[t][selC];
+            terms.push(fmtTerm(av, bv));
+            sum += av * bv;
+          }
+          detail.innerHTML = `${idxHTML} = ${terms.join(" + ")} = <strong>${sum}</strong>`;
         }
-        const idxStr = `(${info.nameA}${info.nameB})^${selR + 1}_${selC + 1}`;
-        detail.textContent = isHW
-          ? `${idxStr} = ${terms.join(" + ")} = ?   (selbst berechnen)`
-          : `${idxStr} = ${terms.join(" + ")} = ${sum}`;
         root.appendChild(detail);
       }
     },

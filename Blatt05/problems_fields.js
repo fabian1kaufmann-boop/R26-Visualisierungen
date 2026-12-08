@@ -16,10 +16,10 @@
     id: "grad_radial",
     navGroup: "Skalarfelder & Gradienten",
     code: "B6 / H6",
-    badge: "Beispielaufgabe 6 & Hausaufgabe 6",
-    badgeClass: "",
+    badge: (s) => (s.field === "lninv" ? "Beispielaufgabe 6" : "Hausaufgabe 6"),
+    badgeClass: (s) => (s.field === "lninv" ? "" : "hw"),
     title: "Radiale Skalarfelder φ(r) und ihr Gradient",
-    subtitle: "∇φ(r) = φ'(r) e_r — speziell φ(r) = ln(1/r) mit ‖∇φ‖ = 1 auf dem Einheitskreis r = 1.",
+    subtitle: "Radiale Skalarfelder φ(r) im ℝ³ — speziell B6: φ(r) = ln(1/r) mit ‖∇φ‖ = 1 auf der Einheitssphäre r = 1 (hier im xy-Schnitt).",
     layout: "split",
     defaults: { field: "lninv", px: 0.8, py: 0.6 },
     presets: [
@@ -27,10 +27,19 @@
       { label: "H6(a): φ(r) = r", patch: { field: "r1", px: 1.0, py: 0.8 } },
       { label: "H6(a): φ(r) = r²", patch: { field: "r2", px: 0.9, py: 0.7 } }
     ],
-    panels: [
-      { id: "c3d", type: "3d", title: "3D-Potentialfläche z = φ(√(x²+y²))", caption: "Ziehen zum Drehen. Zeigt die radiale Symmetrie der Niveauflächen." },
-      { id: "c2d", type: "2d", title: "xy-Schnitt: Konturlinien & Gradientenfeld ∇φ (Klicken)", caption: "Grün gestrichelt: r = 1 (auf diesem Kreis gilt bei B6: ‖∇φ‖ = 1)." }
-    ],
+    panels(s) {
+      return [
+        { id: "c3d", type: "3d", title: "3D-Potentialfläche z = φ(√(x²+y²))", caption: "Ziehen zum Drehen. Zeigt die radiale Symmetrie der Niveauflächen." },
+        {
+          id: "c2d",
+          type: "2d",
+          title: s.field === "lninv" ? "xy-Schnitt: Konturlinien & Gradientenfeld ∇φ (Klicken)" : "xy-Schnitt: Konturlinien φ(r) = const (Klicken)",
+          caption: s.field === "lninv"
+            ? "Grün gestrichelt: Einheitssphären-Schnitt r = 1 (auf dieser Kugel gilt bei B6: ‖∇φ‖ = 1)."
+            : "Grün gestrichelt: Einheitssphären-Schnitt r = 1. Achte auf den Abstand der Konturkreise!"
+        }
+      ];
+    },
     controls() {
       return [
         {
@@ -48,10 +57,12 @@
       ];
     },
     evalField(field, r) {
-      const rr = Math.max(0.18, r);
-      if (field === "lninv") return { val: -Math.log(rr), deriv: -1 / rr };
-      if (field === "r1") return { val: rr, deriv: 1 };
-      return { val: rr * rr, deriv: 2 * rr };
+      if (field === "lninv") {
+        const rr = Math.max(0.18, r);
+        return { val: -Math.log(rr), deriv: -1 / rr };
+      }
+      if (field === "r1") return { val: r, deriv: 1 };
+      return { val: r * r, deriv: 2 * r };
     },
     render(canvases, s, state, syncUI) {
       if (!state.sc3d) {
@@ -61,8 +72,8 @@
       if (!state.p2d) {
         state.p2d = new Plot2D(canvases.c2d, { xMin: -2.4, xMax: 2.4, yMin: -2.4, yMax: 2.4 });
         state.p2d.attachProbe((wx, wy) => {
-          s.px = Number(Math.max(-2.1, Math.min(2.1, wx)).toFixed(2));
-          s.py = Number(Math.max(-2.1, Math.min(2.1, wy)).toFixed(2));
+          s.px = Number(Math.max(-2.0, Math.min(2.0, wx)).toFixed(2));
+          s.py = Number(Math.max(-2.0, Math.min(2.0, wy)).toFixed(2));
           syncUI();
         });
       }
@@ -82,7 +93,8 @@
         return { p: [x, y, z], color: scalarColor(normT) };
       }, { alpha: 0.85 });
 
-      const r0 = Math.max(0.22, Math.hypot(s.px, s.py));
+      const rRaw = Math.hypot(s.px, s.py);
+      const r0 = s.field === "lninv" ? Math.max(0.22, rRaw) : rRaw;
       const ev0 = this.evalField(s.field, r0);
       const z0 = s.field === "r2" ? ev0.val * 0.45 : ev0.val;
       sc.addPoint([s.px, s.py, z0], { color: "#dc2626", label: `r=${fmt(r0, 2)}` });
@@ -135,7 +147,8 @@
       p2d.drawPoint(m, [s.px, s.py], { color: "#0f172a" });
     },
     readout(s) {
-      const r = Math.max(0.18, Math.hypot(s.px, s.py));
+      const rRaw = Math.hypot(s.px, s.py);
+      const r = s.field === "lninv" ? Math.max(0.18, rRaw) : rRaw;
       const ev = this.evalField(s.field, r);
       if (s.field !== "lninv") {
         const given = s.field === "r1" ? "φ(r) = r = √(x² + y² + z²)" : "φ(r) = r² = x² + y² + z²";
@@ -153,10 +166,10 @@
         <div class="metric-row"><span class="metric-label">Betrag ‖∇φ(r)‖</span><span class="metric-value">${fmt(Math.abs(ev.deriv), 3)}</span></div>
       `;
     },
-    insight: `
-      <p><strong>B6:</strong> Für <code>φ(r) = ln(r⁻¹) = −ln r</code> zeigt der Gradient radial nach innen mit Betrag <code>1/r</code>. Daher gilt <code>‖∇φ‖ = 1</code> genau auf der Einheitssphäre <code>r = 1</code> (grün gestrichelt)!</p>
-      <p><strong>H6:</strong> Vergleiche in 3D und im Konturplot, wie schnell die konzentrischen Niveauflächen bei <code>r</code> (konstanter Abstand) gegenüber <code>r²</code> (immer dichter!) wachsen.</p>
-    `
+    insight: (s) =>
+      s.field === "lninv"
+        ? `<p><strong>B6:</strong> Für <code>φ(r) = ln(r⁻¹) = −ln r</code> zeigt der Gradient radial nach innen mit Betrag <code>1/r</code>. Daher gilt <code>‖∇φ‖ = 1</code> genau auf der Einheitssphäre <code>r = 1</code> (grün gestrichelt)!</p>`
+        : `<p><strong>Hausaufgabe 6:</strong> Vergleiche in 3D und im Konturplot, wie schnell die konzentrischen Niveauflächen bei <code>r</code> (konstanter Abstand) gegenüber <code>r²</code> (immer dichter!) wachsen, und leite <code>∇φ(r)</code> in 3D per Kettenregel her.</p>`
   };
 
   // =========================================================================
@@ -176,7 +189,8 @@
       { label: "Punkt r₁ = (−1, 1)ᵀ", patch: { wx: -1.0, wy: 1.0 } },
       { label: "Punkt r₂ = (0, √2)ᵀ", patch: { wx: 0.0, wy: Math.SQRT2 } },
       { label: "Punkt r₃ = (1, 1)ᵀ (x=y)", patch: { wx: 1.0, wy: 1.0 } },
-      { label: "Flachster Kamm (y=0, x>0)", patch: { wx: 1.3, wy: 0.0 } }
+      { label: "Flachster Kamm (y=0, x>0)", patch: { wx: 1.3, wy: 0.0 } },
+      { label: "Singularität / Klippe (0, 0)", patch: { wx: 0.0, wy: 0.0 } }
     ],
     panels: [
       { id: "c3d", type: "3d", title: "3D-Bergflanke h(x, y) = x/r + 1", caption: "Ziehen zum Drehen. Gelbe Punkte markieren r₁, r₂, r₃; Rot ist der Wanderer r." },
@@ -246,15 +260,18 @@
       p2d.drawScalarField(m, (x, y) => (Math.hypot(x, y) < 0.08 ? NaN : x / Math.hypot(x, y) + 1), 0, 2, 84, 84);
       p2d.drawGridAndAxes(m, { xStep: 1, yStep: 1, xLabel: "x", yLabel: "y" });
 
-      // Exact contour rays through origin
-      const { ctx } = m;
+      // Exact contour rays through origin (clipped inside plot box!)
+      const { ctx, ox, oy, plotW, plotH } = m;
       ctx.save();
-      const [ox, oy] = p2d.toPx(0, 0, m);
+      ctx.beginPath();
+      ctx.rect(ox, oy, plotW, plotH);
+      ctx.clip();
+      const [origX, origY] = p2d.toPx(0, 0, m);
       for (let k = 0; k < 16; k++) {
         const phi = (k / 16) * Math.PI * 2;
-        const [ex, ey] = p2d.toPx(2.8 * Math.cos(phi), 2.8 * Math.sin(phi), m);
+        const [ex, ey] = p2d.toPx(3.5 * Math.cos(phi), 3.5 * Math.sin(phi), m);
         ctx.beginPath();
-        ctx.moveTo(ox, oy);
+        ctx.moveTo(origX, origY);
         ctx.lineTo(ex, ey);
         ctx.strokeStyle = k === 2 ? "rgba(5, 150, 105, 0.7)" : "rgba(51, 65, 85, 0.36)";
         ctx.lineWidth = k === 2 ? 1.8 : 1.0;
@@ -264,7 +281,6 @@
 
       p2d.drawVectorField(m, (x, y) => this.gradH(x, y), 11, 11, { scale: 0.25, maxArrow: 0.26 });
 
-      // Sheet points r1, r2, r3 with exact gradient arrows
       const sheetPts = [
         [-1, 1, "r₁"],
         [0, Math.SQRT2, "r₂"],
@@ -272,18 +288,19 @@
       ];
       for (const [px, py, lbl] of sheetPts) {
         const g = this.gradH(px, py);
-        p2d.drawArrow(m, [px, py], [px + g[0] * 0.75, py + g[1] * 0.75], { color: "#d97706", lineWidth: 2.3 });
+        p2d.drawArrow(m, [px, py], [px + g[0] * 0.75, py + g[1] * 0.75], { color: "#d97706", clip: true, lineWidth: 2.3 });
         p2d.drawPoint(m, [px, py], { color: "#d97706", radius: 4.5, label: lbl });
       }
 
-      // Walker r
       const r = Math.hypot(s.wx, s.wy);
-      if (r > 0.14) {
-        // Contour line ray through r
+      if (r >= 0.08) {
         const ux = s.wx / r, uy = s.wy / r;
         const [rx0, ry0] = p2d.toPx(0, 0, m);
-        const [rx1, ry1] = p2d.toPx(ux * 2.8, uy * 2.8, m);
+        const [rx1, ry1] = p2d.toPx(ux * 3.5, uy * 3.5, m);
         ctx.save();
+        ctx.beginPath();
+        ctx.rect(ox, oy, plotW, plotH);
+        ctx.clip();
         ctx.beginPath();
         ctx.setLineDash([5, 4]);
         ctx.moveTo(rx0, ry0);
@@ -294,18 +311,33 @@
         ctx.restore();
 
         const g = this.gradH(s.wx, s.wy);
-        p2d.drawArrow(m, [s.wx, s.wy], [s.wx + g[0] * 0.75, s.wy + g[1] * 0.75], { color: "#dc2626", lineWidth: 2.8, label: "∇h" });
+        p2d.drawArrow(m, [s.wx, s.wy], [s.wx + g[0] * 0.75, s.wy + g[1] * 0.75], { color: "#dc2626", clip: true, lineWidth: 2.8, label: "∇h" });
 
         if (s.showDir) {
           const al = (s.alphaDeg * Math.PI) / 180;
           const nx = Math.cos(al), ny = Math.sin(al);
-          p2d.drawArrow(m, [s.wx, s.wy], [s.wx + nx * 0.55, s.wy + ny * 0.55], { color: "#7c3aed", lineWidth: 2.3, label: "n" });
+          // Orthonormal basis n_perp (along contour) & n_par (steepest ascent)
+          const gNorm = Math.hypot(g[0], g[1]);
+          const pxPerp = [ux, uy];
+          const pxPar = gNorm > 1e-6 ? [g[0] / gNorm, g[1] / gNorm] : [-uy, ux];
+          p2d.drawArrow(m, [s.wx, s.wy], [s.wx + pxPerp[0] * 0.55, s.wy + pxPerp[1] * 0.55], { color: "#059669", dash: [3, 3], clip: true, lineWidth: 1.8, label: "n̂_⊥" });
+          p2d.drawArrow(m, [s.wx, s.wy], [s.wx + pxPar[0] * 0.55, s.wy + pxPar[1] * 0.55], { color: "#f59e0b", dash: [3, 3], clip: true, lineWidth: 1.8, label: "n̂_∥" });
+          p2d.drawArrow(m, [s.wx, s.wy], [s.wx + nx * 0.6, s.wy + ny * 0.6], { color: "#7c3aed", clip: true, lineWidth: 2.5, label: "n" });
         }
       }
-      p2d.drawPoint(m, [s.wx, s.wy], { color: "#dc2626", radius: 5.5, label: "r" });
+      p2d.drawPoint(m, [s.wx, s.wy], { color: "#dc2626", radius: 5.5, label: r < 0.08 ? "Klippe (0,0)!" : "r" });
     },
     readout(s) {
       const r = Math.hypot(s.wx, s.wy);
+      if (r < 0.08) {
+        return `
+          <div class="formula-line">∇h_r = (y / r³)(y, −x)ᵀ,  ‖∇h_r‖ = |y| / r²</div>
+          <div class="metric-row"><span class="metric-label">Höhe h(0,0) = x/r + 1</span><span class="metric-value">nicht definiert (Klippe!)</span></div>
+          <div class="metric-row"><span class="metric-label">Gradient ∇h_r</span><span class="metric-value">nicht definiert (Singularität)</span></div>
+          <div class="metric-row"><span class="metric-label">Steilheit ‖∇h_r‖</span><span class="metric-value">∞ (richtungsabhängig!)</span></div>
+          <div class="colorbar-row"><span>h = 0</span><div class="colorbar-bar"></div><span>h = 2</span></div>
+        `;
+      }
       const h = this.hVal(s.wx, s.wy);
       const g = this.gradH(s.wx, s.wy);
       const gNorm = Math.hypot(g[0], g[1]);
@@ -316,7 +348,8 @@
         <div class="metric-row"><span class="metric-label">Höhe h(r) = x/r + 1</span><span class="metric-value">${fmt(h, 4)}</span></div>
         <div class="metric-row"><span class="metric-label">Gradient ∇h_r</span><span class="metric-value">(${fmt(g[0], 3)}, ${fmt(g[1], 3)})ᵀ</span></div>
         <div class="metric-row"><span class="metric-label">Steilheit ‖∇h_r‖</span><span class="metric-value">${fmt(gNorm, 4)}</span></div>
-        ${s.showDir ? `<div class="metric-row"><span class="metric-label">dh_r(n) = ∇h_r · n</span><span class="metric-value">${fmt(dh, 4)}</span></div>` : ""}
+        ${s.showDir ? `<div class="metric-row"><span class="metric-label">dh_r(n) = ∇h_r · n</span><span class="metric-value">${fmt(dh, 4)}  (dh_r(n̂_⊥) = 0)</span></div>` : ""}
+        <div class="colorbar-row"><span>h = 0</span><div class="colorbar-bar"></div><span>h = 2</span></div>
       `;
     },
     insight: `
@@ -350,8 +383,8 @@
     ],
     controls(s) {
       const ctrls = [
-        { type: "range", key: "wx", label: "Position x", min: -1.4, max: 1.4, step: 0.04 },
-        { type: "range", key: "wy", label: "Position y", min: -1.4, max: 1.4, step: 0.04 },
+        { type: "range", key: "wx", label: "Position x", min: -1.2, max: 1.2, step: 0.04 },
+        { type: "range", key: "wy", label: "Position y", min: -1.2, max: 1.2, step: 0.04 },
         { type: "check", key: "showCircle", label: "Kreis ‖r‖ = r für Teil (g) anzeigen" }
       ];
       if (s.showCircle) {
@@ -362,11 +395,9 @@
     hVal(x, y) {
       return Math.exp(x * y);
     },
-    gradH(x, y) {
-      const e = Math.exp(x * y);
-      return [e * y, e * x];
-    },
     render(canvases, s, state, syncUI) {
+      s.wx = Math.max(-1.2, Math.min(1.2, s.wx));
+      s.wy = Math.max(-1.2, Math.min(1.2, s.wy));
       if (!state.sc3d) {
         state.sc3d = new Scene3D(canvases.c3d, { yaw: 0.72, pitch: 0.45, baseScale: 84, target: [0, 0, 1.4] });
         state.sc3d.onRender = () => this.render3D(state.sc3d, s);
@@ -374,8 +405,8 @@
       if (!state.p2d) {
         state.p2d = new Plot2D(canvases.c2d, { xMin: -1.55, xMax: 1.55, yMin: -1.55, yMax: 1.55 });
         state.p2d.attachProbe((wx, wy) => {
-          s.wx = Number(Math.max(-1.4, Math.min(1.4, wx)).toFixed(2));
-          s.wy = Number(Math.max(-1.4, Math.min(1.4, wy)).toFixed(2));
+          s.wx = Number(Math.max(-1.2, Math.min(1.2, wx)).toFixed(2));
+          s.wy = Number(Math.max(-1.2, Math.min(1.2, wy)).toFixed(2));
           syncUI();
         });
       }

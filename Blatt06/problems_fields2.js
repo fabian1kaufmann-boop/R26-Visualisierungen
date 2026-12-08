@@ -21,50 +21,74 @@
     id: "b1_h1_line_integral",
     navGroup: "Vektorfelder & Linienintegrale",
     code: "B1 / H1",
-    badge: (s) => (s.mode === "b1" ? "Beispielaufgabe 1" : "Hausaufgabe 1"),
-    badgeClass: (s) => (s.mode === "b1" ? "" : "hw"),
+    badge: (s) =>
+      s.mode === "b1"
+        ? "Beispielaufgabe 1"
+        : s.mode === "demo_nc"
+          ? "Kontrast: Nicht-konservativ"
+          : "Hausaufgabe 1",
+    badgeClass: (s) => (s.mode === "h1" ? "hw" : ""),
     title: "Linienintegral, Potential & Wegunabhängigkeit",
-    subtitle: "Vektorfeld entlang eines Weges γ von 0 nach b und Veranschaulichung der Wegverformung.",
+    subtitle: "Wie sich das 3D-Linienintegral ∫ ṙ(t)·u(r(t)) dt aus der Tangentialprojektion u_∥ aufbaut und im 1D-Integral akkumuliert.",
     layout: "split",
+    animKey: (s) => (s.mode === "h1" ? null : "tPos"),
     defaults: {
       mode: "b1",
       pathType: "line",
-      bow: 0.45,
-      tPos: 0.55,
+      bow: 0.55,
+      tPos: 0.60,
       bScale: Math.sqrt(Math.log(2))
     },
     presets: (s) =>
-      s.mode === "b1"
+      s.mode !== "h1"
         ? [
-            { label: "Gerade γ₁", patch: { pathType: "line", tPos: 0.55 } },
-            { label: "Gebogener Weg", patch: { pathType: "arc", bow: 0.65, tPos: 0.55 } },
-            { label: "Achsenparallel (Stufen)", patch: { pathType: "steps", tPos: 0.55 } }
+            { label: "Gerade γ₁", patch: { pathType: "line", tPos: 0.60 } },
+            { label: "Gebogener Weg", patch: { pathType: "arc", bow: 0.65, tPos: 0.60 } },
+            { label: "Achsenparallel (Stufen)", patch: { pathType: "steps", tPos: 0.60 } }
           ]
         : [
             { label: "Kontrolle b = √(ln 2)", patch: { bScale: Math.sqrt(Math.log(2)), tPos: 0.55 } },
             { label: "b = 1.0", patch: { bScale: 1.0, tPos: 0.55 } }
           ],
-    panels: [
-      { id: "c3d", type: "3d", title: "3D-Vektorfeld u(r) & Integrationsweg γ", caption: "Ziehen zum Drehen. Grün: Tangente ṙ(t) | Rot: Feldvektor u(r(t))." },
-      { id: "c2d", type: "2d", title: "Integrand entlang t ∈ [0, 1]", caption: "Bei B1 bleibt die Fläche ∫₀¹ ṙ·u dt für alle Wege gleich 2. Bei H1 siehst du die Feldkomponenten u_x, u_y, u_z." }
-    ],
+    panels: (s) =>
+      s.mode === "h1"
+        ? [
+            { id: "c3d", type: "3d", title: "3D-Vektorfeld u(r) & gerader Weg γ", caption: "Ziehen zum Drehen. Blau: Feld u(r) | Grün: Tangente ṙ(t) | Rot: u(r(t))." },
+            { id: "c2d", type: "2d", title: "Feldkomponenten u_x, u_y, u_z entlang t ∈ [0, 1]", caption: "Hausaufgabe ohne Spoiler: Prüfe ∂_i u_j − ∂_j u_i selbst." }
+          ]
+        : [
+            {
+              id: "c3d",
+              type: "3d",
+              title: s.mode === "b1" ? "3D-Raum: Weg γ, Feld u & Projektion u_∥" : "3D-Kontrast: Wirbelfeld u = (−y, x, 0)ᵀ (Wegabhängig!)",
+              caption: "Hellgrau: Referenz γ₁ | Weg grün/rot je nach ṙ·u ≷ 0 | Gelb: Projektion u_∥ auf Tangente."
+            },
+            {
+              id: "c2d",
+              type: "2d",
+              title: "1D-Parameterintegral W(t) = ∫₀ᵗ ṙ(τ)·u(r(τ)) dτ",
+              caption: "Klicken/Ziehen bewegt t. Grün/Rot = akkumulierte positive/negative Arbeit | Gestrichelt = W(t)."
+            }
+          ],
     controls(s) {
       const list = [
         {
           type: "seg",
           key: "mode",
-          label: "Aufgabe",
+          label: "Modus",
+          rebuildStage: true,
           options: [
-            { v: "b1", t: "B1 (mit Lösung)" },
+            { v: "b1", t: "B1 (konservativ)" },
+            { v: "demo_nc", t: "Kontrast: Wirbelfeld" },
             { v: "h1", t: "H1 (Hausaufgabe)" }
           ]
         }
       ];
-      if (s.mode === "b1") {
+      if (s.mode !== "h1") {
         list.push({
           type: "seg",
           key: "pathType",
-          label: "Weg γ von 0 nach (1,1,1)ᵀ",
+          label: s.mode === "b1" ? "Weg γ von 0 nach (1,1,1)ᵀ" : "Weg γ von 0 nach (1,1,0)ᵀ",
           options: [
             { v: "line", t: "Gerade γ₁" },
             { v: "arc", t: "Bogen" },
@@ -74,10 +98,11 @@
         if (s.pathType === "arc") {
           list.push({ type: "range", key: "bow", label: "Weg-Verformung α", min: -1.1, max: 1.1, step: 0.05 });
         }
+        list.push({ type: "range", key: "tPos", label: "Kurvenparameter t ∈ [0, 1]", min: 0.02, max: 1.0, step: 0.02 });
       } else {
-        list.push({ type: "range", key: "bScale", label: "Parameter b (Ziel b(1,2,1)ᵀ)", min: 0.25, max: 1.2, step: 0.02 });
+        list.push({ type: "range", key: "bScale", label: "Parameter b (Ziel b(1,2,1)ᵀ)", min: 0.2, max: 1.2, step: 0.05 });
+        list.push({ type: "range", key: "tPos", label: "Kurvenparameter t ∈ [0, 1]", min: 0.04, max: 0.96, step: 0.02 });
       }
-      list.push({ type: "range", key: "tPos", label: "Kurvenparameter t ∈ [0, 1]", min: 0.04, max: 0.96, step: 0.02 });
       return list;
     },
     evalPath(s, t) {
@@ -90,6 +115,27 @@
           r[1] * Math.exp(r[0] * r[2]),
           r[2] * Math.exp(r[0] * r[1])
         ];
+        return { r, dr, u };
+      }
+      if (s.mode === "demo_nc") {
+        let r, dr;
+        if (s.pathType === "line") {
+          r = [t, t, 0];
+          dr = [1, 1, 0];
+        } else if (s.pathType === "arc") {
+          const a = s.bow;
+          r = [t + a * t * (1 - t), t - a * t * (1 - t), 0];
+          dr = [1 + a * (1 - 2 * t), 1 - a * (1 - 2 * t), 0];
+        } else {
+          if (t <= 0.5) {
+            r = [2 * t, 0, 0];
+            dr = [2, 0, 0];
+          } else {
+            r = [1, 2 * t - 1, 0];
+            dr = [0, 2, 0];
+          }
+        }
+        const u = [-r[1], r[0], 0];
         return { r, dr, u };
       }
       let r, dr;
@@ -116,23 +162,31 @@
       const u = [2 * x * y + z * z * z, x * x, 3 * x * z * z];
       return { r, dr, u };
     },
-    integrateB1(s) {
+    integrateUpTo(s, tEnd = 1.0) {
+      if (tEnd <= 0) return 0;
       const N = 240;
       let sum = 0;
+      const dt = tEnd / N;
       for (let i = 0; i < N; i++) {
-        const t = (i + 0.5) / N;
+        const t = (i + 0.5) * dt;
         const ev = this.evalPath(s, t);
-        sum += (ev.dr[0] * ev.u[0] + ev.dr[1] * ev.u[1] + ev.dr[2] * ev.u[2]) / N;
+        sum += (ev.dr[0] * ev.u[0] + ev.dr[1] * ev.u[1] + ev.dr[2] * ev.u[2]) * dt;
       }
       return sum;
     },
-    render(canvases, s, state) {
+    render(canvases, s, state, syncUI) {
       if (!state.sc3d) {
         state.sc3d = new Scene3D(canvases.c3d, { yaw: 0.72, pitch: 0.42, baseScale: 105, target: [0.5, 0.5, 0.5] });
         state.sc3d.onRender = () => this.render3D(state.sc3d, s);
       }
       if (!state.p2d) {
         state.p2d = new Plot2D(canvases.c2d, { keepAspect: false });
+        state.p2d.attachProbe((wx) => {
+          if (s.mode !== "h1") {
+            s.tPos = Number(Math.max(0.02, Math.min(1.0, wx)).toFixed(2));
+            syncUI();
+          }
+        });
       }
       this.render3D(state.sc3d, s);
       this.render2D(state.p2d, s);
@@ -140,26 +194,30 @@
     render3D(sc, s) {
       sc.clear();
       const isH1 = s.mode === "h1";
-      const endPt = isH1 ? [s.bScale, 2 * s.bScale, s.bScale] : [1, 1, 1];
-      sc.target = [endPt[0] * 0.5, endPt[1] * 0.5, endPt[2] * 0.5];
+      const isNC = s.mode === "demo_nc";
+      const endPt = isH1 ? [s.bScale, 2 * s.bScale, s.bScale] : isNC ? [1, 1, 0] : [1, 1, 1];
+      sc.target = [endPt[0] * 0.5, endPt[1] * 0.5, isNC ? 0.15 : endPt[2] * 0.5];
       const maxE = Math.max(1.2, endPt[1]);
       sc.baseScale = Math.min(115, 130 / maxE);
       sc.addAxes(maxE * 1.15, ["x", "y", "z"]);
 
       // Sample 3D vector field grid
-      const ptsGrid = isH1 ? [0.15, 0.55, 0.95] : [0.15, 0.55, 0.95];
+      const ptsGrid = [0.15, 0.55, 0.95];
+      const zLevels = isNC ? [-0.25, 0.25] : [0.2, 0.8];
       for (const gx of ptsGrid) {
         for (const gy of ptsGrid) {
-          for (const gz of [0.2, 0.8]) {
+          for (const gz of zLevels) {
             const p = isH1 ? [gx * s.bScale, gy * 2 * s.bScale, gz * s.bScale] : [gx, gy, gz];
             const u = isH1
               ? [p[0] * Math.exp(p[1] * p[2]), p[1] * Math.exp(p[0] * p[2]), p[2] * Math.exp(p[0] * p[1])]
-              : [2 * p[0] * p[1] + p[2] ** 3, p[0] ** 2, 3 * p[0] * p[2] ** 2];
+              : isNC
+                ? [-p[1], p[0], 0]
+                : [2 * p[0] * p[1] + p[2] ** 3, p[0] ** 2, 3 * p[0] * p[2] ** 2];
             const mag = Math.hypot(u[0], u[1], u[2]);
             if (mag < 1e-4) continue;
-            const len = Math.min(0.24, 0.06 * mag);
+            const len = Math.min(0.24, (isNC ? 0.14 : 0.06) * mag);
             sc.addArrow(p, vecAdd(p, vecScale(u, len / mag)), {
-              color: "rgba(37, 99, 235, 0.45)",
+              color: "rgba(37, 99, 235, 0.42)",
               lineWidth: 1.2,
               headSize: 5
             });
@@ -167,76 +225,121 @@
         }
       }
 
-      // Curve polyline
-      const N = 60;
-      let prev = this.evalPath(s, 0).r;
+      // Faint straight-line comparison reference gamma_1 when deformed
+      if (!isH1 && s.pathType !== "line") {
+        sc.addLine([0, 0, 0], endPt, { color: "rgba(100, 116, 139, 0.35)", lineWidth: 1.5, dash: [4, 4] });
+        sc.addText(vecScale(endPt, 0.52), "γ₁", { color: "#64748b" });
+      }
+
+      // Curve polyline: past up to tPos signed green/red, future muted slate
+      const N = 72;
+      let prev = this.evalPath(s, 0);
       for (let i = 1; i <= N; i++) {
-        const cur = this.evalPath(s, i / N).r;
-        sc.addLine(prev, cur, { color: "#0f172a", lineWidth: 2.6, zBias: 0.04 });
+        const t = i / N;
+        const cur = this.evalPath(s, t);
+        const dot = cur.dr[0] * cur.u[0] + cur.dr[1] * cur.u[1] + cur.dr[2] * cur.u[2];
+        const col =
+          isH1
+            ? "#0f172a"
+            : t <= s.tPos + 1e-6
+              ? dot >= 0
+                ? "#059669"
+                : "#dc2626"
+              : "rgba(15, 23, 42, 0.28)";
+        const lw = !isH1 && t <= s.tPos + 1e-6 ? 3.2 : isH1 ? 2.6 : 1.8;
+        sc.addLine(prev.r, cur.r, { color: col, lineWidth: lw, zBias: 0.04 });
         prev = cur;
       }
 
       const cur = this.evalPath(s, s.tPos);
       const tLen = Math.hypot(cur.dr[0], cur.dr[1], cur.dr[2]) || 1;
-      const uLen = Math.hypot(cur.u[0], cur.u[1], cur.u[2]) || 1;
-      sc.addArrow(cur.r, vecAdd(cur.r, vecScale(cur.dr, 0.35 / tLen)), { color: "#059669", lineWidth: 2.6, label: "ṙ(t)" });
-      sc.addArrow(cur.r, vecAdd(cur.r, vecScale(cur.u, Math.min(0.42, 0.14 * uLen) / uLen)), { color: "#dc2626", lineWidth: 2.6, label: "u(r)" });
+      const uLen = Math.hypot(cur.u[0], cur.u[1], cur.u[2]);
+      sc.addArrow(cur.r, vecAdd(cur.r, vecScale(cur.dr, 0.36 / tLen)), { color: "#059669", lineWidth: 2.6, label: "ṙ(t)" });
+
+      if (uLen > 1e-4) {
+        const uScale = Math.min(0.45 / uLen, isNC ? 0.3 : 0.16);
+        const uTip = vecAdd(cur.r, vecScale(cur.u, uScale));
+        sc.addArrow(cur.r, uTip, { color: "#dc2626", lineWidth: 2.6, label: "u(r)" });
+
+        if (!isH1) {
+          const dr2 = cur.dr[0] * cur.dr[0] + cur.dr[1] * cur.dr[1] + cur.dr[2] * cur.dr[2] || 1;
+          const dot = cur.dr[0] * cur.u[0] + cur.dr[1] * cur.u[1] + cur.dr[2] * cur.u[2];
+          const uPar = vecScale(cur.dr, dot / dr2);
+          const parTip = vecAdd(cur.r, vecScale(uPar, uScale));
+          sc.addLine(uTip, parTip, { color: "#94a3b8", lineWidth: 1.3, dash: [3, 3] });
+          if (Math.hypot(uPar[0], uPar[1], uPar[2]) * uScale > 0.04) {
+            sc.addArrow(cur.r, parTip, { color: "#d97706", lineWidth: 2.8, label: "u_∥" });
+          }
+        }
+      }
 
       sc.addPoint([0, 0, 0], { color: "#2563eb", label: "0" });
       sc.addPoint(endPt, { color: "#059669", label: "b" });
-      sc.addPoint(cur.r, { color: "#dc2626", radius: 5.2, label: "r(t)" });
+      sc.addPoint(cur.r, { color: "#0f172a", radius: 5.0, label: "r(t)" });
       sc.render();
     },
     render2D(p2d, s) {
-      if (s.mode === "b1") {
-        const N = 160;
-        const vals = [];
-        let yMax = 4.0, yMin = -0.5;
-        for (let i = 0; i <= N; i++) {
-          const t = i / N;
-          const ev = this.evalPath(s, t);
-          const d = ev.dr[0] * ev.u[0] + ev.dr[1] * ev.u[1] + ev.dr[2] * ev.u[2];
-          vals.push([t, d]);
-          if (d > yMax) yMax = d * 1.1;
-          if (d < yMin) yMin = d * 1.15;
+      if (s.mode !== "h1") {
+        const breaks =
+          s.pathType === "steps"
+            ? s.mode === "demo_nc"
+              ? [[0, 0.5], [0.5, 1]]
+              : [[0, 1 / 3], [1 / 3, 2 / 3], [2 / 3, 1]]
+            : [[0, 1]];
+        const segs = [];
+        const wPts = [[0, 0]];
+        let yMax = s.mode === "demo_nc" ? 1.8 : 4.0;
+        let yMin = s.mode === "demo_nc" ? -1.4 : -0.6;
+        let runningW = 0;
+
+        for (const [ta, tb] of breaks) {
+          const pts = [];
+          const M = breaks.length > 1 ? 60 : 160;
+          for (let i = 0; i <= M; i++) {
+            const t = ta + ((tb - ta) * i) / M;
+            const tEval = i === 0 ? Math.min(1, t + 1e-6) : i === M ? Math.max(0, t - 1e-6) : t;
+            const ev = this.evalPath(s, tEval);
+            const d = ev.dr[0] * ev.u[0] + ev.dr[1] * ev.u[1] + ev.dr[2] * ev.u[2];
+            pts.push([t, d]);
+            yMax = Math.max(yMax, d * 1.15);
+            yMin = Math.min(yMin, d * 1.18);
+            if (i > 0) {
+              const tMid = (pts[i - 1][0] + t) * 0.5;
+              const evMid = this.evalPath(s, tMid);
+              const dMid = evMid.dr[0] * evMid.u[0] + evMid.dr[1] * evMid.u[1] + evMid.dr[2] * evMid.u[2];
+              runningW += dMid * (t - pts[i - 1][0]);
+              wPts.push([t, runningW]);
+              yMax = Math.max(yMax, runningW * 1.15);
+              yMin = Math.min(yMin, runningW * 1.18);
+            }
+          }
+          segs.push(pts);
         }
-        p2d.setBounds(-0.08, 1.08, yMin, Math.max(4.5, yMax));
+
+        p2d.setBounds(-0.08, 1.08, yMin, Math.max(2.2, yMax));
         const m = p2d.begin();
-        p2d.drawGridAndAxes(m, { xStep: 0.25, yStep: 1, xLabel: "t", yLabel: "ṙ·u" });
+        const spanY = Math.max(2.2, yMax) - yMin;
+        const yStep = spanY > 6 ? 2 : 1;
+        p2d.drawGridAndAxes(m, { xStep: 0.25, yStep, xLabel: "t", yLabel: "ṙ·u & W(t)" });
 
-        const { ctx, ox, oy, plotW, plotH } = m;
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(ox, oy, plotW, plotH);
-        ctx.clip();
-
-        ctx.beginPath();
-        const [sx0, sy0] = p2d.toPx(0, 0, m);
-        ctx.moveTo(sx0, sy0);
-        for (const [t, d] of vals) {
-          const [px, py] = p2d.toPx(t, d, m);
-          ctx.lineTo(px, py);
+        for (const seg of segs) {
+          p2d.drawSignedArea(m, seg, { xCut: s.tPos });
+          p2d.drawPolyline(m, seg, { color: "#047857", lineWidth: 2.2 });
         }
-        const [sx1, sy1] = p2d.toPx(1, 0, m);
-        ctx.lineTo(sx1, sy1);
-        ctx.closePath();
-        ctx.fillStyle = "rgba(16, 185, 129, 0.24)";
-        ctx.fill();
+        if (breaks.length > 1) {
+          for (let k = 1; k < breaks.length; k++) {
+            const tb = breaks[k][0];
+            p2d.drawPolyline(m, [[tb, yMin], [tb, yMax]], { color: "rgba(100,116,139,0.4)", dash: [4, 4], lineWidth: 1.2 });
+          }
+        }
+        p2d.drawPolyline(m, wPts, { color: "#4f46e5", lineWidth: 2.0, dash: [5, 4] });
+        p2d.drawPolyline(m, [[s.tPos, yMin], [s.tPos, yMax]], { color: "#d97706", lineWidth: 2.0 });
 
-        ctx.beginPath();
-        vals.forEach(([t, d], idx) => {
-          const [px, py] = p2d.toPx(t, d, m);
-          if (idx === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        });
-        ctx.strokeStyle = "#047857";
-        ctx.lineWidth = 2.4;
-        ctx.stroke();
-        ctx.restore();
-
-        const cur = this.evalPath(s, s.tPos);
+        const cur = this.evalPath(s, Math.max(0.001, Math.min(0.999, s.tPos)));
         const curDot = cur.dr[0] * cur.u[0] + cur.dr[1] * cur.u[1] + cur.dr[2] * cur.u[2];
-        p2d.drawPoint(m, [s.tPos, curDot], { color: "#dc2626", label: `ṙ·u = ${fmt(curDot, 2)}` });
+        const curW = this.integrateUpTo(s, s.tPos);
+        p2d.drawPoint(m, [s.tPos, curDot], { color: "#dc2626", radius: 4.6, label: `ṙ·u=${fmt(curDot, 2)}` });
+        p2d.drawPoint(m, [s.tPos, curW], { color: "#4f46e5", radius: 4.5, offset: [8, 14], label: `W(t)=${fmt(curW, 2)}` });
       } else {
         // H1: plot only the 3 components u_x, u_y, u_z along t (NO integral value / dot product!)
         const N = 120;
@@ -250,18 +353,19 @@
           ptsZ.push([t, u[2]]);
           maxU = Math.max(maxU, u[0], u[1], u[2]);
         }
-        p2d.setBounds(-0.08, 1.08, -0.3, Math.min(18, maxU * 1.15));
+        const yTop = Math.max(2.0, maxU * 1.15);
+        p2d.setBounds(-0.08, 1.08, -0.3, yTop);
         const m = p2d.begin();
-        const yStep = maxU > 8 ? 2 : 1;
+        const yStep = yTop > 20 ? 5 : yTop > 8 ? 2 : 1;
         p2d.drawGridAndAxes(m, { xStep: 0.25, yStep, xLabel: "t", yLabel: "u_i(r(t))" });
-        p2d.drawPolyline(m, ptsX, { color: "#dc2626", lineWidth: 2.1 });
-        p2d.drawPolyline(m, ptsY, { color: "#059669", lineWidth: 2.1 });
-        p2d.drawPolyline(m, ptsZ, { color: "#2563eb", lineWidth: 2.1 });
+        p2d.drawPolyline(m, ptsX, { color: "#dc2626", lineWidth: 2.2 });
+        p2d.drawPolyline(m, ptsY, { color: "#059669", lineWidth: 2.2 });
+        p2d.drawPolyline(m, ptsZ, { color: "#2563eb", lineWidth: 2.2, dash: [6, 4] });
 
         const curU = this.evalPath(s, s.tPos).u;
-        p2d.drawPoint(m, [s.tPos, curU[0]], { color: "#dc2626", radius: 4, label: "u_x" });
-        p2d.drawPoint(m, [s.tPos, curU[1]], { color: "#059669", radius: 4, label: "u_y" });
-        p2d.drawPoint(m, [s.tPos, curU[2]], { color: "#2563eb", radius: 4, label: "u_z" });
+        p2d.drawPoint(m, [s.tPos, curU[0]], { color: "#dc2626", radius: 4, offset: [-26, -10], label: "u_x" });
+        p2d.drawPoint(m, [s.tPos, curU[1]], { color: "#059669", radius: 4, offset: [8, -10], label: "u_y" });
+        p2d.drawPoint(m, [s.tPos, curU[2]], { color: "#2563eb", radius: 4, offset: [8, 12], label: "u_z" });
       }
     },
     readout(s) {
@@ -272,23 +376,36 @@
           <div class="formula-line">Weg γ: 0 → b = b(1, 2, 1)ᵀ  (b = ${fmt(s.bScale, 3)})</div>
           <div class="metric-row"><span class="metric-label">r(t) bei t=${fmt(s.tPos, 2)}</span><span class="metric-value">${fmtVec(cur.r, 2)}</span></div>
           <div class="metric-row"><span class="metric-label">u(r(t))</span><span class="metric-value">${fmtVec(cur.u, 2)}</span></div>
-          <div class="metric-row"><span class="metric-label">Kontrolle: b² = ln 2</span><span class="metric-value">W[γ] = 7/2</span></div>
+          <div class="metric-row"><span class="metric-label">Kontrolle: b² = ln 2 (Blatt)</span><span class="metric-value">W[γ] = 7/2</span></div>
         `;
       }
       const dot = cur.dr[0] * cur.u[0] + cur.dr[1] * cur.u[1] + cur.dr[2] * cur.u[2];
-      const numInt = this.integrateB1(s);
+      const wCum = this.integrateUpTo(s, s.tPos);
+      const wTotal = this.integrateUpTo(s, 1.0);
+      if (s.mode === "demo_nc") {
+        return `
+          <div class="formula-line">Wirbelfeld u(r) = (−y, x, 0)ᵀ  ⇒  ∇ × u = (0, 0, 2)ᵀ ≠ 0</div>
+          <div class="formula-line">Nicht konservativ: W[γ] hängt vom gewählten Weg ab!</div>
+          <div class="metric-row"><span class="metric-label">ṙ(t) · u(r(t)) bei t=${fmt(s.tPos, 2)}</span><span class="metric-value">${fmt(dot, 3)}</span></div>
+          <div class="metric-row"><span class="metric-label">Laufendes Integral W(t)</span><span class="metric-value">${fmt(wCum, 4)}</span></div>
+          <div class="metric-row"><span class="metric-label">Gesamtintegral W(1)</span><span class="metric-value">${fmt(wTotal, 4)}</span></div>
+        `;
+      }
       return `
         <div class="formula-line">∇ × u = 0 auf ℝ³  ⇒  u = ∇φ mit φ(r) = x²y + xz³</div>
         <div class="formula-line">I₁ = φ(1,1,1) − φ(0,0,0) = 2</div>
         <div class="metric-row"><span class="metric-label">Punkt r(t)</span><span class="metric-value">${fmtVec(cur.r, 2)}</span></div>
         <div class="metric-row"><span class="metric-label">ṙ(t) · u(r(t))</span><span class="metric-value">${fmt(dot, 3)}</span></div>
-        <div class="metric-row"><span class="metric-label">Num. Integral ∫₀¹ ṙ·u dt</span><span class="metric-value">${fmt(numInt, 4)}</span></div>
+        <div class="metric-row"><span class="metric-label">Laufendes Integral W(t)</span><span class="metric-value">${fmt(wCum, 4)}</span></div>
+        <div class="metric-row"><span class="metric-label">Gesamtintegral W(1)</span><span class="metric-value">${fmt(wTotal, 4)}</span></div>
       `;
     },
     insight: (s) =>
       s.mode === "b1"
-        ? `<p><strong>Wegunabhängigkeit (B1):</strong> Verforme den Weg zwischen <code>Gerade</code>, <code>Bogen</code> (mit α) und <code>Stufen</code>! Obwohl sich der Verlauf von <code>ṙ(t)·u</code> stark ändert, bleibt die grüne Fläche darunter exakt <strong>2</strong>.</p>`
-        : `<p><strong>Hausaufgabe 1:</strong> Betrachte die drei Komponenten <code>u_x, u_y, u_z</code> entlang der Geraden von <code>0</code> nach <code>b(1,2,1)ᵀ</code>. Überlege dir selbst durch Testen von <code>∂_i u_j − ∂_j u_i</code>, ob <code>W[γ]</code> vom Weg abhängt.</p>`
+        ? `<p><strong>3D-Projektion &amp; 1D-Fläche (B1):</strong> Der gelbe Pfeil <code>u_∥</code> projiziert <code>u(r)</code> entlang der Tangente <code>ṙ(t)</code>. Rechts sammelt das 1D-Integral genau diese Beträge auf: Egal ob <code>Gerade</code>, <code>Bogen</code> oder <code>Stufen</code> — <code>W(1)</code> endet immer exakt bei <strong>2</strong>.</p>`
+        : s.mode === "demo_nc"
+          ? `<p><strong>Kontrast (Nicht-konservatives Feld):</strong> Bei <code>u = (−y, x, 0)ᵀ</code> hat das Feld Rotation <code>∇×u = 2 e_z ≠ 0</code>. Verforme den Weg: Auf der Geraden <code>x=y</code> steht <code>u</code> senkrecht auf <code>ṙ</code> (<code>W = 0</code>), auf dem Stufenweg gibt die untere Kante <code>W = 1</code>!</p>`
+          : `<p><strong>Hausaufgabe 1:</strong> Betrachte die drei Komponenten <code>u_x, u_y, u_z</code> entlang der Geraden von <code>0</code> nach <code>b(1,2,1)ᵀ</code> (beachte: auf diesem Weg gilt <code>x = z ⇒ u_x = u_z</code>). Prüfe analytisch durch <code>∂_i u_j − ∂_j u_i</code>, ob <code>W[γ]</code> wegunabhängig ist.</p>`
   };
 
   // =========================================================================
@@ -342,6 +459,7 @@
           type: "seg",
           key: "mode",
           label: "Feldtyp",
+          rebuildStage: true,
           options: [
             { v: "b2b", t: "B2b/3b: a·f(r)" },
             { v: "b2a", t: "B2a/3a: Polynome" },
@@ -375,12 +493,18 @@
         list.push({ type: "range", key: "aDeg", label: "Richtung von a (°)", min: 0, max: 360, step: 5 });
         list.push({ type: "range", key: "bDeg", label: "Richtung von b (°)", min: 0, max: 360, step: 5 });
       }
-      list.push({ type: "range", key: "px", label: "Testpunkt x₀", min: -2.0, max: 3.2, step: 0.1 });
-      list.push({ type: "range", key: "py", label: "Testpunkt y₀", min: -2.0, max: 2.5, step: 0.1 });
+      const xMin = s.mode === "b2a" ? -0.2 : -2.0;
+      const xMax = s.mode === "b2a" ? 3.2 : 2.0;
+      const yMin = s.mode === "b2a" ? -0.2 : -2.0;
+      const yMax = s.mode === "b2a" ? 2.5 : 2.0;
+      s.px = Number(Math.max(xMin, Math.min(xMax, s.px)).toFixed(2));
+      s.py = Number(Math.max(yMin, Math.min(yMax, s.py)).toFixed(2));
+      list.push({ type: "range", key: "px", label: "Testpunkt x₀", min: xMin, max: xMax, step: 0.1 });
+      list.push({ type: "range", key: "py", label: "Testpunkt y₀", min: yMin, max: yMax, step: 0.1 });
       return list;
     },
-    evalB2B(s, x, y) {
-      const r = Math.hypot(x, y);
+    evalB2B(s, x, y, z = 0) {
+      const r = Math.hypot(x, y, z);
       let f, fp;
       if (s.fnType === "r") {
         f = r;
@@ -421,6 +545,13 @@
       return { ax, ay, bx, by, sDot, u: [sDot * bx, sDot * by, 0] };
     },
     render(canvases, s, state, syncUI) {
+      if (s.mode === "b2a") {
+        s.px = Number(Math.max(-0.2, Math.min(3.2, s.px)).toFixed(2));
+        s.py = Number(Math.max(-0.2, Math.min(2.5, s.py)).toFixed(2));
+      } else {
+        s.px = Number(Math.max(-2.0, Math.min(2.0, s.px)).toFixed(2));
+        s.py = Number(Math.max(-2.0, Math.min(2.0, s.py)).toFixed(2));
+      }
       if (!state.sc3d) {
         state.sc3d = new Scene3D(canvases.c3d, { yaw: 0.72, pitch: 0.48, baseScale: 72, target: [0, 0, 0] });
         state.sc3d.onRender = () => this.render3D(state.sc3d, s);
@@ -428,9 +559,12 @@
       if (!state.p2d) {
         state.p2d = new Plot2D(canvases.c2d, { xMin: -2.2, xMax: 2.2, yMin: -2.2, yMax: 2.2 });
         state.p2d.attachProbe((wx, wy) => {
-          const limMax = s.mode === "b2a" ? 3.2 : 2.0;
-          s.px = Number(Math.max(-2.0, Math.min(limMax, wx)).toFixed(2));
-          s.py = Number(Math.max(-2.0, Math.min(2.4, wy)).toFixed(2));
+          const xLo = s.mode === "b2a" ? -0.2 : -2.0;
+          const xHi = s.mode === "b2a" ? 3.2 : 2.0;
+          const yLo = s.mode === "b2a" ? -0.2 : -2.0;
+          const yHi = s.mode === "b2a" ? 2.5 : 2.0;
+          s.px = Number(Math.max(xLo, Math.min(xHi, wx)).toFixed(2));
+          s.py = Number(Math.max(yLo, Math.min(yHi, wy)).toFixed(2));
           syncUI();
         });
       }
@@ -467,7 +601,7 @@
           for (let gy = -1.6; gy <= 1.61; gy += 0.8) {
             for (const gz of [-0.6, 0.6]) {
               const p = [gx, gy, gz];
-              const u = s.mode === "b2b" ? this.evalB2B(s, gx, gy).u : this.evalH2B(s, gx, gy).u;
+              const u = s.mode === "b2b" ? this.evalB2B(s, gx, gy, gz).u : this.evalH2B(s, gx, gy).u;
               const mag = Math.hypot(u[0], u[1]);
               if (mag < 0.02) continue;
               const len = Math.min(0.42, 0.22 * mag);
@@ -546,9 +680,26 @@
               lineWidth: 2.2
             }
           );
-          p2d.drawPoint(m, [s.px, s.py], { color: "#0f172a", label: `∇·u=${fmt(ev0.div, 2)}` });
+          const faces = [
+            { pt: [s.px + d, s.py], n: [1, 0] },
+            { pt: [s.px - d, s.py], n: [-1, 0] },
+            { pt: [s.px, s.py + d], n: [0, 1] },
+            { pt: [s.px, s.py - d], n: [0, -1] }
+          ];
+          for (const fc of faces) {
+            const uf = this.evalB2B(s, fc.pt[0], fc.pt[1]).u;
+            const un = uf[0] * fc.n[0] + uf[1] * fc.n[1];
+            if (Math.abs(un) < 0.05) continue;
+            const len = Math.max(0.12, Math.min(0.32, 0.14 * Math.abs(un))) * Math.sign(un);
+            p2d.drawArrow(m, fc.pt, [fc.pt[0] + fc.n[0] * len, fc.pt[1] + fc.n[1] * len], {
+              color: un > 0 ? "#dc2626" : "#2563eb",
+              lineWidth: 2.0,
+              headSize: 6
+            });
+          }
+          p2d.drawPoint(m, [s.px, s.py], { color: "#0f172a", offset: [10, -24], label: `∇·u=${fmt(ev0.div, 2)}` });
         } else {
-          // Paddlewheel blades + circular rotation arrow
+          // Paddlewheel blades + directional circular rotation arrow
           const { ctx } = m;
           const [cx, cy] = p2d.toPx(s.px, s.py, m);
           const rad = 18;
@@ -563,14 +714,33 @@
             ctx.stroke();
           }
           if (Math.abs(ev0.curlZ) > 0.05) {
+            const rArc = rad + 6;
+            const ccw = ev0.curlZ > 0;
+            const col = ccw ? "#059669" : "#dc2626";
+            const aStart = 0.25;
+            const aEnd = -0.35 * Math.PI;
+            // In canvas y-down pixels, ccw mathematically (curlZ > 0) means decreasing pixel angle
             ctx.beginPath();
-            ctx.arc(cx, cy, rad + 6, 0.2, Math.PI * 1.45);
-            ctx.strokeStyle = ev0.curlZ > 0 ? "#059669" : "#dc2626";
+            ctx.arc(cx, cy, rArc, ccw ? 0.25 : -0.25, ccw ? -1.15 * Math.PI : 1.15 * Math.PI, ccw);
+            ctx.strokeStyle = col;
             ctx.lineWidth = 2.4;
             ctx.stroke();
+            const tipAng = ccw ? -1.15 * Math.PI : 1.15 * Math.PI;
+            const tx = cx + rArc * Math.cos(tipAng);
+            const ty = cy + rArc * Math.sin(tipAng);
+            const tanAng = tipAng + (ccw ? -Math.PI / 2 : Math.PI / 2);
+            ctx.fillStyle = col;
+            ctx.beginPath();
+            ctx.moveTo(tx + 5 * Math.cos(tanAng), ty + 5 * Math.sin(tanAng));
+            ctx.lineTo(tx - 5 * Math.cos(tanAng - 0.55), ty - 5 * Math.sin(tanAng - 0.55));
+            ctx.lineTo(tx - 5 * Math.cos(tanAng + 0.55), ty - 5 * Math.sin(tanAng + 0.55));
+            ctx.closePath();
+            ctx.fill();
+            void aStart;
+            void aEnd;
           }
           ctx.restore();
-          p2d.drawPoint(m, [s.px, s.py], { color: "#dc2626", label: `(∇×u)_z=${fmt(ev0.curlZ, 2)}`, offset: [24, -10] });
+          p2d.drawPoint(m, [s.px, s.py], { color: "#dc2626", label: `(∇×u)_z=${fmt(ev0.curlZ, 2)}`, offset: [28, -16] });
         }
       } else {
         // H2b / H3b: NO div/curl heatmap or paddlewheel! Only constant vectors a, b and amplitude planes a·r = const
@@ -657,20 +827,28 @@
             { label: "B5(a) Punkt (1, 1, 1)ᵀ", patch: { px: 1, py: 1, pz: 1 } },
             { label: "B5(c) Punkt (1, −1, 1)ᵀ", patch: { px: 1, py: -1, pz: 1 } }
           ],
-    panels: [
-      { id: "c3d", type: "3d", title: "3D-Skalarfeld f(x, y)", caption: "Ziehen zum Drehen." },
-      { id: "c2d", type: "2d", title: "Konturlinien & ∇f (Klicken verschiebt Testschleife / Punkt)", caption: "Im Gradientenfeld verschwindet die Zirkulation ∮ dr · ∇f = 0 überall." }
-    ],
+    panels: (s) =>
+      s.mode === "b4"
+        ? [
+            { id: "c3d", type: "3d", title: "3D-Potentiallandschaft f(x, y) & Schleife", caption: "Ziehen zum Drehen." },
+            { id: "c2d", type: "2d", title: "Konturlinien & ∇f (Klicken verschiebt Testschleife)", caption: "Im Gradientenfeld verschwindet die Zirkulation ∮ dr · ∇f = 0 überall." }
+          ]
+        : [
+            { id: "c3d", type: "3d", title: "3D-Ausschnitt f(x, y, z₀) & Testpunkt r₀", caption: "Ziehen zum Drehen." },
+            { id: "c2d", type: "2d", title: "xy-Schnitt von f und u = x²y e_x (Klicken verschiebt r₀)", caption: "Alle Ausdrücke & Produktregeln aus B5(a, c) am gewählten Punkt r₀." }
+          ],
     controls(s) {
       const list = [
-        { type: "seg", key: "mode", label: "Ansicht", options: [{ v: "b4", t: "B4: ∇×(∇f) = 0" }, { v: "b5", t: "B5: Felder-Check" }] }
+        { type: "seg", key: "mode", label: "Ansicht", rebuildStage: true, options: [{ v: "b4", t: "B4: ∇×(∇f) = 0" }, { v: "b5", t: "B5: Felder-Check" }] }
       ];
       if (s.mode === "b4") {
         list.push({ type: "range", key: "lx", label: "Schleifen-Zentrum x", min: -1.4, max: 1.4, step: 0.05 });
         list.push({ type: "range", key: "ly", label: "Schleifen-Zentrum y", min: -1.4, max: 1.4, step: 0.05 });
       } else {
-        list.push({ type: "range", key: "px", label: "x", min: -1.5, max: 1.8, step: 0.1 });
-        list.push({ type: "range", key: "py", label: "y", min: -1.5, max: 1.8, step: 0.1 });
+        s.px = Number(Math.max(-1.6, Math.min(1.6, s.px)).toFixed(2));
+        s.py = Number(Math.max(-1.6, Math.min(1.6, s.py)).toFixed(2));
+        list.push({ type: "range", key: "px", label: "x", min: -1.6, max: 1.6, step: 0.1 });
+        list.push({ type: "range", key: "py", label: "y", min: -1.6, max: 1.6, step: 0.1 });
         list.push({ type: "range", key: "pz", label: "z (≠ 0)", min: 0.4, max: 2.0, step: 0.1 });
       }
       return list;
@@ -683,6 +861,8 @@
       return [-0.9 * x * e + 0.25 * y, -0.9 * y * e + 0.25 * x];
     },
     render(canvases, s, state, syncUI) {
+      s.px = Number(Math.max(-1.6, Math.min(1.6, s.px)).toFixed(2));
+      s.py = Number(Math.max(-1.6, Math.min(1.6, s.py)).toFixed(2));
       if (!state.sc3d) {
         state.sc3d = new Scene3D(canvases.c3d, { yaw: 0.72, pitch: 0.48, baseScale: 72, target: [0, 0, 0.5] });
         state.sc3d.onRender = () => this.render3D(state.sc3d, s);
@@ -694,8 +874,8 @@
             s.lx = Number(Math.max(-1.4, Math.min(1.4, wx)).toFixed(2));
             s.ly = Number(Math.max(-1.4, Math.min(1.4, wy)).toFixed(2));
           } else {
-            s.px = Number(Math.max(-1.5, Math.min(1.8, wx)).toFixed(2));
-            s.py = Number(Math.max(-1.5, Math.min(1.8, wy)).toFixed(2));
+            s.px = Number(Math.max(-1.6, Math.min(1.6, wx)).toFixed(2));
+            s.py = Number(Math.max(-1.6, Math.min(1.6, wy)).toFixed(2));
           }
           syncUI();
         });
@@ -744,7 +924,7 @@
           pts.push([s.lx + rad * Math.cos(t), s.ly + rad * Math.sin(t)]);
         }
         p2d.drawPolyline(m, pts, { closed: true, color: "#059669", lineWidth: 2.5, arrows: true });
-        p2d.drawPoint(m, [s.lx, s.ly], { color: "#059669", label: "∮ dr·∇f = 0" });
+        p2d.drawPoint(m, [s.lx, s.ly], { color: "#059669", offset: [10, -40], label: "∮ dr·∇f = 0" });
       } else {
         p2d.drawScalarField(m, (x, y) => s.pz * Math.exp(-x * x), 0, s.pz, 64, 64);
         p2d.drawGridAndAxes(m, { xStep: 1, yStep: 1, xLabel: "x", yLabel: "y" });
@@ -765,13 +945,15 @@
           circ += (g[0] * (-rad * Math.sin(t)) + g[1] * (rad * Math.cos(t))) * dt;
         }
         return `
-          <div class="formula-line">∇ × (∇f) = 0  (Satz von Schwarz: ∂_j ∂_k f = ∂_k ∂_j f)</div>
+          <div class="formula-line">f(x, y) = e^(−0.45(x²+y²)) + 0.25xy  ⇒  ∇ × (∇f) = 0</div>
           <div class="metric-row"><span class="metric-label">Schleifenzentrum</span><span class="metric-value">(${fmt(s.lx, 2)}, ${fmt(s.ly, 2)})</span></div>
           <div class="metric-row"><span class="metric-label">Zirkulation ∮ dr · ∇f</span><span class="metric-value">${fmt(circ, 5)}</span></div>
         `;
       }
       const { px: x, py: y, pz: z } = s;
       const ex2 = Math.exp(-x * x);
+      const fVal = z * ex2;
+      const gVal = y / z;
       const gradF = [-2 * x * z * ex2, 0, ex2];
       const gradG = [0, 1 / z, -y / (z * z)];
       const lapF = -2 * z * ex2 * (1 - 2 * x * x);
@@ -780,12 +962,23 @@
       const curlU = [0, 0, -x * x];
       const divW = 2 * x;
       const curlW = [0, 0, -3 * y * y];
+      const uVec = [x * x * y, 0, 0];
+      const divFu = gradF[0] * uVec[0] + fVal * divU;
+      const curlFu = [
+        gradF[1] * uVec[2] - gradF[2] * uVec[1] + fVal * curlU[0],
+        gradF[2] * uVec[0] - gradF[0] * uVec[2] + fVal * curlU[1],
+        gradF[0] * uVec[1] - gradF[1] * uVec[0] + fVal * curlU[2]
+      ];
+      const gradFg = [gVal * gradF[0] + fVal * gradG[0], gVal * gradF[1] + fVal * gradG[1], gVal * gradF[2] + fVal * gradG[2]];
       return `
-        <div class="formula-line">f = z e^(-x²), g = y/z, u = x²y e_x, w = (x²+y³) e_x</div>
-        <div class="metric-row"><span class="metric-label">∇f / ∇²f</span><span class="metric-value">${fmtVec(gradF, 2)} / ${fmt(lapF, 2)}</span></div>
-        <div class="metric-row"><span class="metric-label">∇g / ∇²g</span><span class="metric-value">${fmtVec(gradG, 2)} / ${fmt(lapG, 2)}</span></div>
-        <div class="metric-row"><span class="metric-label">∇·u / ∇×u</span><span class="metric-value">${fmt(divU, 2)} / ${fmtVec(curlU, 2)}</span></div>
-        <div class="metric-row"><span class="metric-label">∇·w / ∇×w</span><span class="metric-value">${fmt(divW, 2)} / ${fmtVec(curlW, 2)}</span></div>
+        <div class="formula-line">f = z e^(−x²), g = y/z, u = x²y e_x, w = (x²+y³) e_x</div>
+        <div class="metric-row"><span class="metric-label">B5(a) ∇f / ∇²f</span><span class="metric-value">${fmtVec(gradF, 2)} / ${fmt(lapF, 2)}</span></div>
+        <div class="metric-row"><span class="metric-label">B5(a) ∇g / ∇²g</span><span class="metric-value">${fmtVec(gradG, 2)} / ${fmt(lapG, 2)}</span></div>
+        <div class="metric-row"><span class="metric-label">B5(a) ∇·u / ∇×u</span><span class="metric-value">${fmt(divU, 2)} / ${fmtVec(curlU, 2)}</span></div>
+        <div class="metric-row"><span class="metric-label">B5(a) ∇·w / ∇×w</span><span class="metric-value">${fmt(divW, 2)} / ${fmtVec(curlW, 2)}</span></div>
+        <div class="metric-row"><span class="metric-label">B5(c) ∇(fg) = g∇f + f∇g</span><span class="metric-value">${fmtVec(gradFg, 2)}</span></div>
+        <div class="metric-row"><span class="metric-label">B5(c) ∇·(fu) = (∇f)·u + f(∇·u)</span><span class="metric-value">${fmt(divFu, 2)}</span></div>
+        <div class="metric-row"><span class="metric-label">B5(c) ∇×(fu) = (∇f)×u + f(∇×u)</span><span class="metric-value">${fmtVec(curlFu, 2)}</span></div>
       `;
     },
     insight: (s) =>
@@ -806,14 +999,16 @@
     title: "Magnetfeld eines Leiters & nicht-einfachzusammenhängende Gebiete",
     subtitle: "B(r) = c/(x²+y²) (−y, x, 0)ᵀ: Obwohl ∂_i B^j − ∂_j B^i = 0 für ρ ≠ 0, hängt ∮ dr·B vom Umschließen der z-Achse ab.",
     layout: "split",
-    defaults: { c: 1.0, R: 1.4, cx: 1.5, cy: 1.5, rLoop: 0.55, showRect: true },
+    animKey: "tPos",
+    defaults: { c: 1.0, R: 1.4, cx: 1.5, cy: 1.5, rLoop: 0.55, tPos: 6.28, showRect: true },
     presets: [
-      { label: "Schleife außerhalb (W = 0)", patch: { cx: 1.5, cy: 1.5, rLoop: 0.55 } },
-      { label: "Schleife um Leiter (W = 2πc)", patch: { cx: 0.15, cy: 0.1, rLoop: 0.75 } }
+      { label: "Schleife außerhalb (W = 0)", patch: { cx: 1.5, cy: 1.5, rLoop: 0.55, tPos: 6.28 } },
+      { label: "Schleife um Leiter (W = 2πc)", patch: { cx: 0.15, cy: 0.1, rLoop: 0.75, tPos: 6.28 } }
     ],
     panels: [
       { id: "c3d", type: "3d", title: "3D-Leiter (z-Achse) & Magnetfeld B(r)", caption: "Ziehen zum Drehen. Schwarze Linie = stromdurchflossener Leiter (Singularität)." },
-      { id: "c2d", type: "2d", title: "xy-Ebene: γ_K, Rechteck γ_R & ziehbare Testschleife", caption: "Klicken/Ziehen verschiebt die Testschleife. Grün = (0,0) außerhalb (W=0) | Rot = (0,0) umschlossen (W=2πc)." }
+      { id: "c2d", type: "2d", title: "xy-Ebene: γ_K, Rechteck γ_R & ziehbare Testschleife", caption: "Klicken/Ziehen verschiebt die Testschleife. Grün = (0,0) außerhalb | Rot = (0,0) umschlossen." },
+      { id: "c2dInt", type: "2d", title: "1D-Integrand ṙ(t)·B(r(t)) entlang der Testschleife t ∈ [0, 2π]", caption: "Klicken/Ziehen bewegt t. Außerhalb heben sich grüne und rote Flächen exakt zu 0 auf; um (0,0) addieren sie sich zu 2πc!", fullWidth: true, compact: true }
     ],
     controls() {
       return [
@@ -822,6 +1017,7 @@
         { type: "range", key: "cx", label: "Testschleife x_c", min: -2.0, max: 2.2, step: 0.05 },
         { type: "range", key: "cy", label: "Testschleife y_c", min: -2.0, max: 2.8, step: 0.05 },
         { type: "range", key: "rLoop", label: "Testschleife Radius", min: 0.25, max: 1.1, step: 0.05 },
+        { type: "range", key: "tPos", label: "Umlaufwinkel t ∈ [0, 2π]", min: 0.1, max: 6.28, step: 0.04 },
         { type: "check", key: "showRect", label: "Rechteckweg γ_R aus (c) zeigen" }
       ];
     },
@@ -830,20 +1026,27 @@
       if (r2 < 1e-4) return [0, 0, 0];
       return [(-c * y) / r2, (c * x) / r2, 0];
     },
-    loopIntegral(s) {
+    evalLoopAt(s, t) {
+      const x = s.cx + s.rLoop * Math.cos(t);
+      const y = s.cy + s.rLoop * Math.sin(t);
+      const dr = [-s.rLoop * Math.sin(t), s.rLoop * Math.cos(t), 0];
+      const B = this.evalB(s.c, x, y);
+      const dot = dr[0] * B[0] + dr[1] * B[1];
+      return { r: [x, y, 0], dr, B, dot };
+    },
+    loopIntegral(s, tMax = Math.PI * 2) {
+      if (tMax <= 0) return 0;
       const N = 240;
       let sum = 0;
+      const dt = tMax / N;
       for (let i = 0; i < N; i++) {
-        const t = (i / N) * Math.PI * 2;
-        const dt = (Math.PI * 2) / N;
-        const x = s.cx + s.rLoop * Math.cos(t);
-        const y = s.cy + s.rLoop * Math.sin(t);
-        const B = this.evalB(s.c, x, y);
-        const dx = -s.rLoop * Math.sin(t);
-        const dy = s.rLoop * Math.cos(t);
-        sum += (B[0] * dx + B[1] * dy) * dt;
+        const t = (i + 0.5) * dt;
+        sum += this.evalLoopAt(s, t).dot * dt;
       }
       return sum;
+    },
+    isNearSingularity(s) {
+      return Math.abs(Math.hypot(s.cx, s.cy) - s.rLoop) < 0.045;
     },
     render(canvases, s, state, syncUI) {
       if (!state.sc3d) {
@@ -858,8 +1061,16 @@
           syncUI();
         });
       }
+      if (canvases.c2dInt && !state.p2dInt) {
+        state.p2dInt = new Plot2D(canvases.c2dInt, { keepAspect: false });
+        state.p2dInt.attachProbe((wx) => {
+          s.tPos = Number(Math.max(0.1, Math.min(6.28, wx)).toFixed(2));
+          syncUI();
+        });
+      }
       this.render3D(state.sc3d, s);
       this.render2D(state.p2d, s);
+      if (state.p2dInt) this.render2DInt(state.p2dInt, s);
     },
     render3D(sc, s) {
       sc.clear();
@@ -902,17 +1113,29 @@
         }
       }
 
-      // Draggable loop
+      // Draggable loop colored by signed integrand up to tPos
       const encloses = Math.hypot(s.cx, s.cy) < s.rLoop;
-      const col = encloses ? "#dc2626" : "#059669";
-      for (let i = 0; i < 36; i++) {
-        const t0 = (i / 36) * Math.PI * 2, t1 = ((i + 1) / 36) * Math.PI * 2;
-        sc.addLine(
-          [s.cx + s.rLoop * Math.cos(t0), s.cy + s.rLoop * Math.sin(t0), 0.02],
-          [s.cx + s.rLoop * Math.cos(t1), s.cy + s.rLoop * Math.sin(t1), 0.02],
-          { color: col, lineWidth: 2.8, zBias: 0.07 }
-        );
+      const nearSing = this.isNearSingularity(s);
+      for (let i = 0; i < 44; i++) {
+        const t0 = (i / 44) * Math.PI * 2;
+        const t1 = ((i + 1) / 44) * Math.PI * 2;
+        const p0 = [s.cx + s.rLoop * Math.cos(t0), s.cy + s.rLoop * Math.sin(t0), 0.02];
+        const p1 = [s.cx + s.rLoop * Math.cos(t1), s.cy + s.rLoop * Math.sin(t1), 0.02];
+        const dot = this.evalLoopAt(s, (t0 + t1) * 0.5).dot;
+        const past = t0 <= s.tPos;
+        const segCol = nearSing
+          ? "#d97706"
+          : past
+            ? dot >= 0
+              ? "#059669"
+              : "#dc2626"
+            : encloses
+              ? "rgba(220, 38, 38, 0.3)"
+              : "rgba(5, 150, 105, 0.3)";
+        sc.addLine(p0, p1, { color: segCol, lineWidth: past ? 3.0 : 1.8, zBias: 0.07 });
       }
+      const evT = this.evalLoopAt(s, s.tPos);
+      sc.addPoint([evT.r[0], evT.r[1], 0.02], { color: "#0f172a", radius: 4.5, label: "r(t)" });
       sc.render();
     },
     render2D(p2d, s) {
@@ -945,25 +1168,96 @@
 
       // Draggable test loop
       const encloses = Math.hypot(s.cx, s.cy) < s.rLoop;
-      const tCol = encloses ? "#dc2626" : "#059669";
-      const tFill = encloses ? "rgba(220, 38, 38, 0.14)" : "rgba(5, 150, 105, 0.14)";
+      const nearSing = this.isNearSingularity(s);
+      const tCol = nearSing ? "#d97706" : encloses ? "#dc2626" : "#059669";
+      const tFill = nearSing ? "rgba(217, 119, 6, 0.14)" : encloses ? "rgba(220, 38, 38, 0.14)" : "rgba(5, 150, 105, 0.14)";
       const loopPts = [];
       for (let i = 0; i < 44; i++) {
         const t = (i / 44) * Math.PI * 2;
         loopPts.push([s.cx + s.rLoop * Math.cos(t), s.cy + s.rLoop * Math.sin(t)]);
       }
       p2d.drawPolyline(m, loopPts, { closed: true, color: tCol, fill: tFill, lineWidth: 2.5, arrows: true });
-      p2d.drawPoint(m, [s.cx, s.cy], { color: tCol, label: encloses ? "W = 2πc" : "W = 0" });
-      p2d.drawPoint(m, [0, 0], { color: "#0f172a", radius: 6, label: "Leiter (0,0)" });
+      const evT = this.evalLoopAt(s, s.tPos);
+      const tLen = Math.hypot(evT.dr[0], evT.dr[1]) || 1;
+      const bLen = Math.hypot(evT.B[0], evT.B[1]);
+      p2d.drawArrow(m, evT.r, [evT.r[0] + (evT.dr[0] / tLen) * 0.55, evT.r[1] + (evT.dr[1] / tLen) * 0.55], {
+        color: "#059669",
+        lineWidth: 2.4,
+        clip: true,
+        label: "ṙ"
+      });
+      if (bLen > 1e-3 && !nearSing) {
+        const bVis = Math.min(0.7, 0.28 * bLen) / bLen;
+        p2d.drawArrow(m, evT.r, [evT.r[0] + evT.B[0] * bVis, evT.r[1] + evT.B[1] * bVis], {
+          color: "#dc2626",
+          lineWidth: 2.4,
+          clip: true,
+          label: "B"
+        });
+      }
+      p2d.drawPoint(m, evT.r, { color: "#0f172a", radius: 4.5, clip: true });
+      p2d.drawPoint(m, [s.cx, s.cy], { color: tCol, offset: [12, -26], label: nearSing ? "Schneidet r=0!" : encloses ? "W = 2πc" : "W = 0" });
+      p2d.drawPoint(m, [0, 0], { color: "#0f172a", radius: 6, offset: [8, 12], label: "Leiter (0,0)" });
+    },
+    render2DInt(p2d, s) {
+      const nearSing = this.isNearSingularity(s);
+      const N = 180;
+      const pts = [];
+      const wPts = [[0, 0]];
+      let yMin = -1.5, yMax = 2.0;
+      let runW = 0;
+      for (let i = 0; i <= N; i++) {
+        const t = (i / N) * Math.PI * 2;
+        const ev = this.evalLoopAt(s, t);
+        const dot = Math.max(-18, Math.min(18, ev.dot));
+        pts.push([t, dot]);
+        if (!nearSing) {
+          yMax = Math.max(yMax, dot * 1.15);
+          yMin = Math.min(yMin, dot * 1.15);
+        }
+        if (i > 0) {
+          const dt = (Math.PI * 2) / N;
+          const dMid = Math.max(-18, Math.min(18, this.evalLoopAt(s, t - dt * 0.5).dot));
+          runW += dMid * dt;
+          wPts.push([t, runW]);
+          if (!nearSing) {
+            yMax = Math.max(yMax, runW * 1.15);
+            yMin = Math.min(yMin, runW * 1.15);
+          }
+        }
+      }
+      p2d.setBounds(-0.15, Math.PI * 2 + 0.25, yMin, yMax);
+      const m = p2d.begin();
+      const span = yMax - yMin;
+      const yStep = span > 12 ? 4 : span > 6 ? 2 : 1;
+      p2d.drawGridAndAxes(m, { xStep: Math.PI / 2, yStep, xLabel: "t", yLabel: "ṙ(t)·B & W(t)" });
+      if (nearSing) {
+        const { ctx, ox, oy, plotW, plotH } = m;
+        ctx.fillStyle = "rgba(217, 119, 6, 0.14)";
+        ctx.fillRect(ox, oy, plotW, plotH);
+        ctx.fillStyle = "#b45309";
+        ctx.font = "700 13px system-ui, sans-serif";
+        ctx.fillText("⚠ Testschleife schneidet Leiter (Singularität r = 0): Integrand divergiert!", ox + 16, oy + plotH * 0.5);
+        return;
+      }
+      p2d.drawSignedArea(m, pts, { xCut: s.tPos });
+      p2d.drawPolyline(m, pts, { color: "#0f172a", lineWidth: 2.1 });
+      p2d.drawPolyline(m, wPts, { color: "#4f46e5", lineWidth: 2.0, dash: [5, 4] });
+      p2d.drawPolyline(m, [[s.tPos, yMin], [s.tPos, yMax]], { color: "#d97706", lineWidth: 2.0 });
+      const evNow = this.evalLoopAt(s, s.tPos);
+      const curW = this.loopIntegral(s, s.tPos);
+      p2d.drawPoint(m, [s.tPos, Math.max(yMin, Math.min(yMax, evNow.dot))], { color: "#dc2626", radius: 4.5, label: `ṙ·B=${fmt(evNow.dot, 2)}` });
+      p2d.drawPoint(m, [s.tPos, curW], { color: "#4f46e5", radius: 4.5, offset: [8, 14], label: `W(t)=${fmt(curW, 2)}` });
     },
     readout(s) {
       const encloses = Math.hypot(s.cx, s.cy) < s.rLoop;
-      const wTest = this.loopIntegral(s);
+      const nearSing = this.isNearSingularity(s);
+      const wTest = nearSing ? NaN : this.loopIntegral(s);
       const wCircle = 2 * Math.PI * s.c;
       return `
         <div class="formula-line">∂_i B^j − ∂_j B^i = 0 für √(x² + y²) ≠ 0</div>
         <div class="formula-line">W[γ_R]/c = 0 + arctan(3/2) + [arctan(2/3) − arctan(1/3)] − arctan(3) = 0</div>
-        <div class="metric-row"><span class="metric-label">Testschleife (num. Integral)</span><span class="metric-value">${fmt(wTest, 4)} (${encloses ? "umschließt (0,0)" : "zusammenziehbar"})</span></div>
+        <div class="metric-row"><span class="metric-label">Testschleife (num. Integral)</span><span class="metric-value">${nearSing ? "Singularität auf γ (r = 0)" : `${fmt(wTest, 4)} (${encloses ? "umschließt (0,0)" : "zusammenziehbar"})`}</span></div>
         <div class="metric-row"><span class="metric-label">Kreis W[γ_K] = 2πc</span><span class="metric-value">${fmt(wCircle, 4)}</span></div>
         <div class="metric-row"><span class="metric-label">Rechteck W[γ_R]</span><span class="metric-value">0</span></div>
       `;
@@ -1042,7 +1336,23 @@
       const tri = [[-1, -1, 0], [1, -1, 0], [s.a, 1, 0]];
       sc.addPolygon(tri, { color: [59, 130, 246], alpha: 0.22 });
       for (let i = 0; i < 3; i++) {
-        sc.addLine(tri[i], tri[(i + 1) % 3], { color: "#2563eb", lineWidth: 2.8, zBias: 0.05 });
+        const aPt = tri[i];
+        const bPt = tri[(i + 1) % 3];
+        sc.addLine(aPt, bPt, { color: "#2563eb", lineWidth: 2.8, zBias: 0.05 });
+        for (const frac of [0.25, 0.5, 0.75]) {
+          const px = aPt[0] + (bPt[0] - aPt[0]) * frac;
+          const py = aPt[1] + (bPt[1] - aPt[1]) * frac;
+          if (Math.hypot(px, py) < 0.22) continue;
+          const B = this.evalBH6(s.n, px, py);
+          const mag = Math.hypot(B[0], B[1]);
+          if (mag < 1e-3) continue;
+          const len = Math.min(0.45, 0.22 * mag);
+          sc.addArrow([px, py, 0.02], [px + (B[0] / mag) * len, py + (B[1] / mag) * len, 0.02], {
+            color: "rgba(5, 150, 105, 0.75)",
+            lineWidth: 1.5,
+            headSize: 5.5
+          });
+        }
       }
       sc.addPoint([s.a, 1, 0], { color: "#dc2626", label: `(${fmt(s.a, 2)}, 1, 0)` });
 
@@ -1086,10 +1396,10 @@
         arrows: true
       });
 
-      p2d.drawPoint(m, [-1, -1], { color: "#1e293b", radius: 4, offset: [-26, 12], label: "(-1,-1)" });
-      p2d.drawPoint(m, [1, -1], { color: "#1e293b", radius: 4, offset: [6, 12], label: "(1,-1)" });
-      p2d.drawPoint(m, [s.a, 1], { color: "#dc2626", radius: 5.5, label: `(a=${fmt(s.a, 2)}, 1)` });
-      p2d.drawPoint(m, [0, 0], { color: "#dc2626", radius: 5.5, label: "(0,0) ∉ D" });
+      p2d.drawPoint(m, [-1, -1], { color: "#1e293b", radius: 4, offset: [-32, 16], label: "(−1,−1)" });
+      p2d.drawPoint(m, [1, -1], { color: "#1e293b", radius: 4, offset: [8, 16], label: "(1,−1)" });
+      p2d.drawPoint(m, [s.a, 1], { color: "#dc2626", radius: 5.5, offset: [8, -14], label: `(a=${fmt(s.a, 2)}, 1)` });
+      p2d.drawPoint(m, [0, 0], { color: "#dc2626", radius: 5.5, offset: [8, 14], label: "(0,0) ∉ D" });
     },
     readout(s) {
       return `
@@ -1173,20 +1483,20 @@
       if (state.lastMode !== s.mode) {
         state.samples = [];
         state.lastMode = s.mode;
-        if (s.mode === "b7b") s.arrowScale = 0.16;
-        if (s.mode === "b7a") s.arrowScale = 0.48;
       }
       if (!state.samples) state.samples = [];
 
       if (!state.p2d) {
         state.p2d = new Plot2D(canvases.c2d, { keepAspect: true });
         state.p2d.attachProbe((wx, wy) => {
+          const cx = Number(Math.max(state.p2d.xMin, Math.min(state.p2d.xMax, wx)).toFixed(2));
+          const cy = Number(Math.max(state.p2d.yMin, Math.min(state.p2d.yMax, wy)).toFixed(2));
           if (s.mode.startsWith("h7")) {
             if (state.samples.length >= 30) state.samples.shift();
-            state.samples.push([Number(wx.toFixed(2)), Number(wy.toFixed(2))]);
+            state.samples.push([cx, cy]);
           } else {
-            s.px = Number(wx.toFixed(2));
-            s.py = Number(wy.toFixed(2));
+            s.px = cx;
+            s.py = cy;
           }
           syncUI();
         }, { clickOnly: true });
@@ -1212,7 +1522,7 @@
 
       if (s.mode === "b7a") {
         for (let ix = -3; ix <= 3; ix += 1) {
-          for (let iy = -3; iy <= 3; iy += 0.5) {
+          for (let iy = -Math.PI; iy <= Math.PI + 0.05; iy += Math.PI / 4) {
             const v = this.evalVec("b7a", ix, iy);
             p2d.drawCenteredArrow(m, [ix, iy], v, { color: "rgba(185, 28, 28, 0.72)", scale: s.arrowScale, maxLen: 0.75 });
           }
@@ -1221,15 +1531,16 @@
         p2d.drawCenteredArrow(m, [s.px, s.py], v0, { color: "#059669", lineWidth: 2.6, scale: s.arrowScale, maxLen: 0.9 });
         p2d.drawPoint(m, [s.px, s.py], { color: "#0f172a", label: "r₀" });
       } else if (s.mode === "b7b") {
+        const effScale = s.arrowScale * 0.36;
         const coords = [-1, -0.6, -0.25, 0.25, 0.6, 1];
         for (const ix of coords) {
           for (const iy of coords) {
             const v = this.evalVec("b7b", ix, iy);
-            p2d.drawCenteredArrow(m, [ix, iy], v, { color: "rgba(185, 28, 28, 0.78)", scale: s.arrowScale, maxLen: 0.28 });
+            p2d.drawCenteredArrow(m, [ix, iy], v, { color: "rgba(185, 28, 28, 0.78)", scale: effScale, maxLen: 0.28 });
           }
         }
         const v0 = this.evalVec("b7b", s.px, s.py);
-        p2d.drawCenteredArrow(m, [s.px, s.py], v0, { color: "#059669", lineWidth: 2.6, scale: s.arrowScale, maxLen: 0.34 });
+        p2d.drawCenteredArrow(m, [s.px, s.py], v0, { color: "#059669", lineWidth: 2.6, scale: effScale, maxLen: 0.34 });
         p2d.drawPoint(m, [s.px, s.py], { color: "#0f172a", label: "r₀" });
       } else {
         // H7a / H7b: ONLY plot user-clicked points (never auto-plot full field!)

@@ -186,7 +186,7 @@
         type: "poly",
         pts,
         fill: `rgba(${r},${g},${b},${alpha})`,
-        stroke: opts.stroke || (alpha > 0.6 ? `rgba(${Math.max(0, r - 28)},${Math.max(0, g - 28)},${Math.max(0, b - 28)},${Math.min(0.55, alpha)})` : null),
+        stroke: opts.stroke === false ? null : opts.stroke || (alpha > 0.6 ? `rgba(${Math.max(0, r - 28)},${Math.max(0, g - 28)},${Math.max(0, b - 28)},${Math.min(0.55, alpha)})` : null),
         lineWidth: opts.lineWidth || 0.7,
         zBias: opts.zBias || 0
       });
@@ -289,6 +289,7 @@
             stroke: opts.stroke,
             lineWidth: opts.lineWidth,
             unlit: opts.unlit,
+            signedLight: opts.signedLight,
             zBias: opts.zBias || 0
           });
         }
