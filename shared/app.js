@@ -155,7 +155,7 @@
         const val = document.createElement("span");
         val.className = "control-val";
         val.id = `val-${key}`;
-        val.textContent = Number(activeParams[key]).toFixed(2);
+        val.textContent = d.hideValue ? (d.hiddenText || "aktiv") : Number(activeParams[key]).toFixed(2);
         head.appendChild(lbl);
         head.appendChild(val);
 
@@ -168,7 +168,7 @@
         inp.id = `ctrl-${key}`;
         inp.addEventListener("input", () => {
           activeParams[key] = parseFloat(inp.value);
-          val.textContent = Number(activeParams[key]).toFixed(2);
+          val.textContent = d.hideValue ? (d.hiddenText || "aktiv") : Number(activeParams[key]).toFixed(2);
           renderActive();
           syncControlsFromParams();
         });
@@ -240,7 +240,7 @@
         inp.max = d.max;
         inp.value = activeParams[key];
       }
-      if (val) val.textContent = Number(activeParams[key]).toFixed(2);
+      if (val) val.textContent = d.hideValue ? (d.hiddenText || "aktiv") : Number(activeParams[key]).toFixed(2);
     }
   }
 

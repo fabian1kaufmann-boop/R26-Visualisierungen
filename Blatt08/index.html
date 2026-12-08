@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blatt 08 — Visuelle Lernhilfen (Rechenmethoden für Physiker)</title>
+  <link rel="stylesheet" href="../shared/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-tag">LMU · R26 Rechenmethoden</div>
+        <h1>Blatt 08: Visuelle Hilfen</h1>
+        <p class="brand-sub">Matrizen III: Unitär, Orthogonal, Diagonalisierung</p>
+        <div class="sheet-switcher" aria-label="Übungsblatt wechseln">
+          <a class="sheet-pill" href="../">Übersicht</a>
+          <a class="sheet-pill" href="../Blatt05/">Blatt 05</a>
+          <a class="sheet-pill" href="../Blatt06/">Blatt 06</a>
+          <a class="sheet-pill" href="../Blatt07/">Blatt 07</a>
+          <a class="sheet-pill active" href="./">Blatt 08</a>
+          <a class="sheet-pill" href="../additional/">Zusatz</a>
+        </div>
+      </div>
+
+      <nav id="problem-nav" class="nav-list" aria-label="Aufgabennavigation">
+        <!-- Populated dynamically by shared/app.js -->
+      </nav>
+
+      <div class="sidebar-footer">
+        <p><strong>Steuerung:</strong></p>
+        <p>3D-Ansicht: Ziehen zum Drehen, Scrollen zum Zoomen.</p>
+        <p>2D-Plots: Klicken oder Ziehen, um Richtungen zu testen.</p>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <header class="problem-header">
+        <div>
+          <span id="problem-badge" class="badge">Beispielaufgabe</span>
+          <h2 id="problem-title">Lade Aufgabe...</h2>
+          <p id="problem-subtitle" class="subtitle"></p>
+        </div>
+        <div id="preset-buttons" class="preset-row"></div>
+      </header>
+
+      <section class="content-grid">
+        <div id="canvas-stage" class="canvas-stage">
+          <!-- Canvases / DOM stages injected here -->
+        </div>
+
+        <aside class="inspector">
+          <div class="card">
+            <h3>Parameter &amp; Steuerung</h3>
+            <div id="controls-container" class="controls-list"></div>
+          </div>
+
+          <div class="card">
+            <h3>Formeln &amp; Messwerte</h3>
+            <div id="readout-container" class="readout-box"></div>
+          </div>
+
+          <div class="card note-card">
+            <h3>Was sieht man hier?</h3>
+            <div id="insight-container" class="insight-text"></div>
+          </div>
+        </aside>
+      </section>
+    </main>
+  </div>
+
+  <script src="../shared/engine3d.js"></script>
+  <script src="../shared/engine2d.js"></script>
+  <script src="problems_eigen.js"></script>
+  <script src="problems_advanced.js"></script>
+  <script>
+    window.SHEET_MODULES = [...window.Blatt08Eigen, ...window.Blatt08Advanced];
+  </script>
+  <script src="../shared/app.js"></script>
+</body>
+</html>
