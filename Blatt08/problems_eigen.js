@@ -23,8 +23,11 @@
   }
 
   function drawCircle2D(p2d, m, r, opts = {}) {
-    const { ctx } = m;
+    const { ctx, ox, oy, plotW, plotH } = m;
     ctx.save();
+    ctx.beginPath();
+    ctx.rect(ox, oy, plotW, plotH);
+    ctx.clip();
     ctx.beginPath();
     for (let i = 0; i <= 80; i++) {
       const a = (i / 80) * Math.PI * 2;
@@ -118,10 +121,10 @@
     }
   }
 
-  function renderPhasorSVG(re, im, label, color = "#2563eb") {
+  function renderPhasorSVG(re, im, label, color = "#2563eb", maxMag = 1.5) {
     const mag = Math.hypot(re, im);
     const cx = 42, cy = 44, R = 26;
-    const scale = mag > 1e-6 ? R : 0;
+    const scale = mag > 1e-6 ? R * Math.min(1, mag / maxMag) : 0;
     const nx = mag > 1e-6 ? re / mag : 0;
     const ny = mag > 1e-6 ? im / mag : 0;
     const px = cx + scale * nx;
@@ -163,14 +166,14 @@
     presets: (s) =>
       s.mode === "b1"
         ? [
-            { label: "θ = 0°", patch: { thetaDeg: 0 } },
+            { label: "θ = 0° (x ↦ (2,−1)ᵀ)", patch: { thetaDeg: 0 } },
             { label: "θ = 35°", patch: { thetaDeg: 35 } },
-            { label: "θ = 90° (x ↦ (2,−1)ᵀ)", patch: { thetaDeg: 90 } }
+            { label: "θ = 90° (A = 1)", patch: { thetaDeg: 90 } }
           ]
         : [
-            { label: "H1: Matrix A (Spalten orthogonal?)", patch: { h1Mat: "A" }, rebuildStage: true },
-            { label: "H1: Matrix B (Orthogonal?)", patch: { h1Mat: "B" }, rebuildStage: true },
-            { label: "H1: Matrix C (Komplex unitär?)", patch: { h1Mat: "C" }, rebuildStage: true }
+            { label: "H1: Matrix A", patch: { h1Mat: "A" }, rebuildStage: true },
+            { label: "H1: Matrix B", patch: { h1Mat: "B" }, rebuildStage: true },
+            { label: "H1: Matrix C", patch: { h1Mat: "C" }, rebuildStage: true }
           ],
     panels(s) {
       if (s.mode === "b1") {
@@ -194,14 +197,14 @@
           {
             id: "c2dL",
             type: "2d",
-            title: "H1(a,c): Warum komplexe Normen Konjugation brauchen (y = (1, i)ᵀ)",
-            caption: "Falle: Ohne Konjugation ergäbe 1² + i² = 1 − 1 = 0! Erst mit Konjugation (†) addieren sich |1|² und |i|² konstruktiv."
+            title: "H1(a,c): Warum komplexe Normen Konjugation brauchen (Beispiel z = (2, 2i)ᵀ)",
+            caption: "1D-Vergleich auf der reellen Achse (vertikal nur zur Trennung): Ohne Konjugation ergäbe 2² + (2i)² = 0! Erst mit Konjugation (†) bleiben alle Beiträge positiv."
           },
           {
             id: "domR",
             type: "dom",
-            title: "Gegebene Matrix C & Norm-Definition",
-            caption: "Prüfe explizit C C† = 1 und berechne c = Cy sowie ‖y‖ und ‖c‖."
+            title: "Gegebene Matrix C & Konjugations-Check",
+            caption: "Prüfe explizit C C† = 1 (Vorfaktor 1/√2 beachten!) und berechne c = Cy sowie ‖y‖ und ‖c‖."
           }
         ];
       }
@@ -256,8 +259,8 @@
         this.renderB1Left(state.pL, s);
         this.renderB1Dom(canvases.domR);
       } else if (s.h1Mat === "C") {
-        if (!state.pL) state.pL = new Plot2D(canvases.c2dL, { xMin: -0.35, xMax: 2.35, yMin: -0.95, yMax: 0.95 });
-        state.pL.setBounds(-0.35, 2.35, -0.95, 0.95);
+        if (!state.pL) state.pL = new Plot2D(canvases.c2dL, { xMin: -0.6, xMax: 8.8, yMin: -1.6, yMax: 1.6 });
+        state.pL.setBounds(-0.6, 8.8, -1.6, 1.6);
         this.renderH1Complex2D(state.pL);
         this.renderH1Dom(canvases.domR, s);
       } else {
@@ -317,10 +320,18 @@
         <div class="gauss-step-card">
           <div style="font-size:13px;font-weight:700;">B1(a): Orthogonalität A Aᵀ = 1 vs. B B† ≠ 1</div>
           <div class="formula-line">A Aᵀ = [[sin²θ + cos²θ, 0], [0, cos²θ + sin²θ]] = 1  ✓</div>
-          <div style="font-size:12px;color:#475569;">Bei B liefert B B† keine Einheitsmatrix:</div>
-          <div class="mat-board" style="padding:4px 0;">
+          <div class="mat-board" style="padding:2px 0;">
+            <span class="mat-op">B = 1/(1−i)</span>
+            <div class="mat-grid" style="grid-template-columns:repeat(3, minmax(46px, auto));">
+              <div class="mat-cell">2</div><div class="mat-cell">1+i</div><div class="mat-cell">0</div>
+              <div class="mat-cell">1+i</div><div class="mat-cell">−1</div><div class="mat-cell">1</div>
+              <div class="mat-cell">0</div><div class="mat-cell">2</div><div class="mat-cell">i</div>
+            </div>
+          </div>
+          <div class="formula-line">Testvektor B1(c): y = (1, 2, i)ᵀ   ⇒   b = B y</div>
+          <div class="mat-board" style="padding:2px 0;">
             <span class="mat-op">B B† = ½</span>
-            <div class="mat-grid" style="grid-template-columns:repeat(3, minmax(60px, auto));">
+            <div class="mat-grid" style="grid-template-columns:repeat(3, minmax(56px, auto));">
               <div class="aug-cell warn">6</div><div class="aug-cell rhs">1−3i</div><div class="aug-cell rhs">2+2i</div>
               <div class="aug-cell rhs">1+3i</div><div class="aug-cell warn">4</div><div class="aug-cell rhs">−2−i</div>
               <div class="aug-cell rhs">2−2i</div><div class="aug-cell rhs">−2+i</div><div class="aug-cell warn">5</div>
@@ -346,7 +357,7 @@
         ? [[0, 3, 0], [2, 0, 1], [-1, 0, 2]]
         : [[1 / 3, 2 / 3, -2 / 3], [-2 / 3, 2 / 3, 1 / 3], [2 / 3, 1 / 3, 2 / 3]];
 
-      sc.baseScale = isA ? 25 : 44;
+      sc.baseScale = isA ? 20 : 42;
       sc.target = [0, 0, 0];
       sc.addAxes(isA ? 4.2 : 2.6, ["x¹", "x²", "x³"]);
 
@@ -380,12 +391,12 @@
     },
     renderH1Complex2D(p2d) {
       const m = p2d.begin();
-      p2d.drawGridAndAxes(m, { xStep: 0.5, yStep: 0.5, xLabel: "Re", yLabel: "Im" });
-      p2d.drawArrow(m, [0, 0], [1, 0], { color: "#2563eb", lineWidth: 2.8, label: "Term 1: 1² = +1", labelPos: "mid", labelOffset: [0, -14] });
-      p2d.drawArrow(m, [1, 0.14], [2, 0.14], { color: "#059669", lineWidth: 2.8, label: "mit †: ī·i = +1 (positiv ✓)", labelPos: "mid", labelOffset: [0, -14] });
-      p2d.drawArrow(m, [1, -0.14], [0, -0.14], { color: "#dc2626", dash: [4, 3], lineWidth: 2.4, label: "ohne †: i² = −1 ⇒ 0 ✗", labelPos: "mid", labelOffset: [0, 16] });
-      p2d.drawPoint(m, [2, 0.14], { color: "#059669", radius: 4.5 });
-      p2d.drawPoint(m, [0, -0.14], { color: "#dc2626", radius: 4.5 });
+      p2d.drawGridAndAxes(m, { xStep: 2, yStep: 1, xLabel: "Reelle Summe", yLabel: "Spur" });
+      p2d.drawArrow(m, [0, 0], [4, 0], { color: "#2563eb", lineWidth: 2.8, label: "Term 1: 2² = +4", labelPos: "mid", labelOffset: [0, -14] });
+      p2d.drawArrow(m, [4, 0.55], [8, 0.55], { color: "#059669", lineWidth: 2.8, label: "mit †: (2i)*(2i) = +4 ⇒ 8 ✓", labelPos: "mid", labelOffset: [0, -14] });
+      p2d.drawArrow(m, [4, -0.55], [0, -0.55], { color: "#dc2626", dash: [4, 3], lineWidth: 2.4, label: "ohne †: (2i)² = −4 ⇒ 0 ✗", labelPos: "mid", labelOffset: [0, 16] });
+      p2d.drawPoint(m, [8, 0.55], { color: "#059669", radius: 4.5 });
+      p2d.drawPoint(m, [0, -0.55], { color: "#dc2626", radius: 4.5 });
     },
     renderH1Dom(root, s) {
       if (s.h1Mat === "C") {
@@ -401,7 +412,10 @@
             </div>
             <div class="formula-line">Testvektor: y = (1, i)ᵀ,   c = C y</div>
             <div style="font-size:12.5px;color:#475569;">
-              Erinnerung: Unitarität bedeutet <code>C C† = 1</code> (transponiert UND komplex konjugiert!). Und für die Norm gilt <code>‖y‖² = ∑ |y^k|² = ∑ ȳ^k y^k</code>.
+              Erinnerung: Unitarität bedeutet <code>C C† = 1</code> (transponiert UND komplex konjugiert!), und <code>‖y‖² = ∑ |y^k|² = ∑ ȳ^k y^k</code>.
+            </div>
+            <div style="font-size:12px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:7px 9px;">
+              <strong>Vorfaktor-Falle:</strong> Bei einem komplexen Vorfaktor gilt <code>(α·M)† = ᾱ·M†</code> — immer <em>auch</em> den Skalar konjugieren (genau wie bei <code>B = 1/(1−i)·…</code> in B1a)!
             </div>
           </div>
         `;
@@ -421,8 +435,10 @@
             </div>
           </div>
           <div class="formula-line">Testvektor: x = (1, 2, −1)ᵀ</div>
-          <div style="font-size:12.5px;color:#475569;">
-            Schau auf das 3D-Gitter links: Reicht es für Orthogonalität (<code>MᵀM = 1</code>), dass die Bild-Kanten senkrecht aufeinander stehen — oder müssen auch ihre Längen 1 sein (so dass der grüne Vektor <code>Mx</code> auf der grauen Kugel bleibt)?
+          <div style="font-size:12px;color:#1e3a8a;background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:7px 9px;">
+            <strong>2-Check-Regel für MᵀM = 1:</strong><br/>
+            1. Spalten paarweise senkrecht (<code>Nebendiagonale = 0</code>)<br/>
+            2. Jede Spalte hat Länge 1 (<code>Diagonale = 1</code>) — sonst nur orthogonal, aber keine ONB!
           </div>
         </div>
       `;
@@ -446,7 +462,9 @@
     },
     insight: (s) =>
       s.mode === "b1"
-        ? `<p><strong>B1:</strong> Bei <code>A(θ)</code> rotiert/spiegelt das gesamte blaue Koordinatengitter starr — jedes Einheitsquadrat bleibt ein Quadrat der Fläche 1 und <code>a = Ax</code> bleibt auf dem grünen <code>√5</code>-Kreis. Bei <code>B</code> zeigt <code>BB† ≠ 1</code>, dass die Norm nicht erhalten bleibt.</p>`
+        ? `<p><strong>B1:</strong> Bei <code>A(θ)</code> rotiert das gesamte blaue Koordinatengitter starr (<code>det A(θ) = +1</code>) — jedes Einheitsquadrat bleibt ein Quadrat der Fläche 1 und <code>a = Ax</code> bleibt auf dem grünen <code>√5</code>-Kreis. Bei <code>B</code> zeigt <code>BB† ≠ 1</code>, dass die Norm nicht erhalten bleibt.</p>`
+        : s.h1Mat === "C"
+        ? `<p><strong>Hausaufgabe 1(c):</strong> Eine komplexe Matrix ist genau dann unitär, wenn <code>C C† = 1</code> gilt — dann bleiben Normen wie <code>‖Cy‖ = ‖y‖</code> erhalten. Achte auf das komplex konjugierte Skalarprodukt <code>⟨y, y⟩ = y†y = ∑|y^k|²</code>!</p>`
         : `<p><strong>Hausaufgabe 1:</strong> Eine reelle Matrix ist genau dann orthogonal, wenn ihre Spalten paarweise senkrecht stehen <em>und</em> Länge 1 haben (Orthonormalbasis). Vergleiche im 3D-Gitter links direkt die Kantenlängen des Bildwürfels von <code>A</code> vs. <code>B</code>!</p>`
   };
 
@@ -462,7 +480,7 @@
     title: "Matrixdiagonalisierung: Eigenvektor-Scanner & Ähnlichkeit",
     subtitle: "Suche Richtungen u, in denen Au parallel zu u liegt — und prüfe TDT⁻¹ = A vs. T⁻¹AT = D.",
     layout: "split",
-    defaults: { mode: "b2a", phiDeg: 26.6, thDeg: 55, phDeg: 35, showEigenGrid: true, checkMode: "TDTinv" },
+    defaults: { mode: "b2a", phiDeg: 26.6, h2PhiDeg: 68, thDeg: 55, phDeg: 35, showEigenGrid: true, checkMode: "TDTinv" },
     presets: (s) => {
       if (s.mode === "b2a") {
         return [
@@ -473,8 +491,8 @@
       }
       if (s.mode === "h2a") {
         return [
-          { label: "Startrichtung 1", patch: { phiDeg: 15 } },
-          { label: "Startrichtung 2", patch: { phiDeg: 90 } }
+          { label: "Startrichtung 1", patch: { h2PhiDeg: 68 } },
+          { label: "Startrichtung 2", patch: { h2PhiDeg: 115 } }
         ];
       }
       return [];
@@ -486,7 +504,7 @@
             id: "c2dL",
             type: "2d",
             title: "B2(a): Eigenvektor-Scanner u(φ) vs Au (Klicken/Ziehen)",
-            caption: "Fast überall dreht Au von u weg. Genau auf den beiden Eigenrichtungen liegen u und Au kollinear!"
+            caption: "Blau = Einheitskreis S¹, Rot = Bildellipse A(S¹). Genau auf den grünen Eigenrichtungen {v₁, v₂} liegen u und Au kollinear!"
           },
           {
             id: "domR",
@@ -562,7 +580,7 @@
         list.push({ type: "range", key: "phiDeg", label: "Testrichtung u(φ) (°)", min: 0, max: 360, step: 1 });
       }
       if (s.mode === "h2a") {
-        list.push({ type: "range", key: "phiDeg", label: "Testrichtung u (ziehen/schieben)", min: 0, max: 360, step: 1, hideValue: true, hiddenText: "suche…" });
+        list.push({ type: "range", key: "h2PhiDeg", label: "Testrichtung u (ziehen/schieben)", min: 0, max: 360, step: 1, hideValue: true, hiddenText: "suche…" });
       }
       if (s.mode === "b2a") {
         list.push({ type: "check", key: "showEigenGrid", label: "Schiefe Eigenbasis {v₁, v₂} zeigen" });
@@ -581,11 +599,13 @@
     },
     render(canvases, s, state, syncUI) {
       if (s.mode === "b2a" || s.mode === "h2a") {
-        const b = s.mode === "b2a" ? 6.8 : 9.4;
+        const b = s.mode === "b2a" ? 6.8 : 2.3;
         if (!state.pL) {
           state.pL = new Plot2D(canvases.c2dL, { xMin: -b, xMax: b, yMin: -b, yMax: b });
           state.pL.attachProbe((wx, wy) => {
-            s.phiDeg = Number((((Math.atan2(wy, wx) * 180) / Math.PI + 360) % 360).toFixed(1));
+            const ang = Number((((Math.atan2(wy, wx) * 180) / Math.PI + 360) % 360).toFixed(1));
+            if (s.mode === "b2a") s.phiDeg = ang;
+            else s.h2PhiDeg = ang;
             syncUI();
           });
         }
@@ -630,36 +650,43 @@
         ctx.restore();
       }
 
-      p2d.drawGridAndAxes(m, { xStep: 2, yStep: 2, xLabel: "x¹", yLabel: "x²" });
-      drawMappedEllipse2D(p2d, m, A, { color: "rgba(220,38,38,0.45)", fill: "rgba(220,38,38,0.06)" });
+      p2d.drawGridAndAxes(m, { xStep: isB2 ? 2 : 1, yStep: isB2 ? 2 : 1, xLabel: "x¹", yLabel: "x²" });
+      if (isB2) {
+        drawMappedEllipse2D(p2d, m, A, { color: "rgba(220,38,38,0.45)", fill: "rgba(220,38,38,0.06)" });
+      }
       drawCircle2D(p2d, m, 1, { color: "#2563eb", lineWidth: 1.5 });
 
       if (isB2) {
         p2d.drawPolyline(m, [[-6, -3], [6, 3]], { color: "rgba(5,150,105,0.35)", dash: [5, 3], lineWidth: 1.4 });
         p2d.drawPolyline(m, [[-6, -4], [6, 4]], { color: "rgba(5,150,105,0.35)", dash: [5, 3], lineWidth: 1.4 });
-        p2d.drawArrow(m, [0, 0], [2, 1], { color: "rgba(5,150,105,0.65)", lineWidth: 2, label: "v₁" });
+        p2d.drawArrow(m, [0, 0], [2, 1], { color: "rgba(5,150,105,0.65)", lineWidth: 2, label: "v₁", labelOffset: [8, 8] });
         p2d.drawArrow(m, [0, 0], [3, 2], { color: "rgba(5,150,105,0.65)", lineWidth: 2, label: "v₂" });
       }
 
-      const ph = (s.phiDeg * Math.PI) / 180;
+      const ph = ((isB2 ? s.phiDeg : s.h2PhiDeg) * Math.PI) / 180;
       const u = [Math.cos(ph), Math.sin(ph)];
       const Au = mul2(A, u);
-      const lenAu = Math.hypot(Au[0], Au[1]);
+      const lenAu = Math.hypot(Au[0], Au[1]) || 1;
       const crossNorm = Math.abs(u[0] * Au[1] - u[1] * Au[0]) / (lenAu + 1e-9);
       const collinear = crossNorm < 0.045;
+      const plotAu = isB2 ? Au : [(Au[0] / lenAu) * 1.6, (Au[1] / lenAu) * 1.6];
 
       if (collinear) {
-        p2d.drawPolyline(m, [[-10 * u[0], -10 * u[1]], [10 * u[0], 10 * u[1]]], { color: "rgba(16,185,129,0.5)", lineWidth: 4.5 });
+        p2d.drawPolyline(m, [[-10 * u[0], -10 * u[1]], [10 * u[0], 10 * u[1]]], { color: "rgba(16,185,129,0.45)", lineWidth: 4.5 });
       }
-      p2d.drawArrow(m, [0, 0], Au, { color: collinear ? "#059669" : "#dc2626", lineWidth: 2.8, label: collinear ? "Au (Eigenrichtung!)" : "Au" });
+      p2d.drawArrow(m, [0, 0], plotAu, {
+        color: collinear ? "#059669" : "#dc2626",
+        lineWidth: 2.8,
+        label: isB2 ? (collinear ? "Au (Eigenrichtung!)" : "Au") : collinear ? "Richtung Au (Eigenrichtung!)" : "Richtung Au"
+      });
       p2d.drawArrow(m, [0, 0], u, { color: "#2563eb", lineWidth: 2.6, label: "u" });
     },
     renderComplexEigs2D(p2d) {
       const m = p2d.begin();
       p2d.drawGridAndAxes(m, { xStep: 1, yStep: 1, xLabel: "Re(λ)", yLabel: "Im(λ)" });
       drawCircle2D(p2d, m, 1, { color: "#cbd5e1", dash: [4, 3], lineWidth: 1.3 });
-      p2d.drawPoint(m, [0, 1], { color: "#d97706", radius: 6, label: "B2(b): +i" });
-      p2d.drawPoint(m, [0, -1], { color: "#d97706", radius: 6, label: "B2(b): −i" });
+      p2d.drawPoint(m, [0, 1], { color: "#d97706", radius: 6, label: "B2(b): +i", offset: [-68, -5] });
+      p2d.drawPoint(m, [0, -1], { color: "#d97706", radius: 6, label: "B2(b): −i", offset: [-68, -5] });
       p2d.drawPoint(m, [0, 2], { color: "#2563eb", radius: 6, label: "B2(c): 2i" });
       p2d.drawPoint(m, [1, 1], { color: "#2563eb", radius: 6, label: "B2(c): 1+i" });
       p2d.drawPoint(m, [1, -1], { color: "#2563eb", radius: 6, label: "B2(c): 1−i" });
@@ -686,10 +713,11 @@
       const lenAu = vecLen(Au) || 1;
       const sinAng = vecLen(vecCross(u, Au)) / lenAu;
       const collinear = sinAng < 0.08;
+      const dirAu = vecScale(Au, 1.35 / lenAu);
 
-      sc.addArrow([0, 0, 0], vecScale(Au, 0.55), { color: collinear ? "#059669" : "#dc2626", lineWidth: 2.8, label: collinear ? "½Au (Eigenrichtung!)" : "½Au", zBias: 0.14 });
-      sc.addArrow([0, 0, 0], u, { color: "#2563eb", lineWidth: 2.6, label: "u", zBias: 0.14 });
-      sc.addPoint(u, { color: collinear ? "#059669" : "#2563eb", radius: 5, zBias: 0.16 });
+      sc.addArrow([0, 0, 0], dirAu, { color: collinear ? "#059669" : "#dc2626", lineWidth: 2.8, label: collinear ? "Richtung Au (Eigenrichtung!)" : "Richtung Au", zBias: 0.14 });
+      sc.addArrow([0, 0, 0], u, { color: "#0f172a", lineWidth: 2.8, label: "u", zBias: 0.15 });
+      sc.addPoint(u, { color: collinear ? "#059669" : "#0f172a", radius: 5, zBias: 0.17 });
       sc.render();
     },
     renderDom(root, s) {
@@ -697,15 +725,22 @@
         const cmpHtml =
           s.checkMode === "TDTinv"
             ? `<div class="formula-line">T D T⁻¹ = [[2,3],[1,2]] [[2,0],[0,3]] [[2,−3],[−1,2]] = [[−1,6],[−2,6]] = A ✓</div>
-               <div style="font-size:12px;color:#065f46;"><strong>Schneller:</strong> Da <code>D</code> viele Nullen hat, lässt sich <code>D T⁻¹</code> sofort ablesen!</div>`
+               <div style="font-size:12px;color:#065f46;"><strong>Schneller (O(n²)):</strong> <code>D · M</code> multipliziert einfach Zeile <code>i</code> von <code>M</code> mit <code>λ_i</code> — ganz ohne Matrixmultiplikation mit <code>A</code>!</div>`
             : `<div class="formula-line">T⁻¹ A T = [[2,−3],[−1,2]] [[−1,6],[−2,6]] [[2,3],[1,2]] = [[2,0],[0,3]] = D ✓</div>
                <div style="font-size:12px;color:#475569;">Hier müssen zwei vollbesetzte Matrizen <code>A</code> und <code>T</code> multipliziert werden.</div>`;
         root.innerHTML = `
           <div class="gauss-step-card">
-            <div style="font-size:13px;font-weight:700;">B2(a): Lösung &amp; Checks</div>
+            <div style="font-size:13px;font-weight:700;">B2(a): Gegebene Matrix A &amp; Lösung</div>
+            <div class="mat-board" style="padding:2px 0;">
+              <span class="mat-op">A =</span>
+              <div class="mat-grid" style="grid-template-columns:repeat(2, minmax(42px, auto));">
+                <div class="mat-cell">−1</div><div class="mat-cell">6</div>
+                <div class="mat-cell">−2</div><div class="mat-cell">6</div>
+              </div>
+            </div>
             <div class="formula-line">det(A−λ1) = λ²−5λ+6 = (λ−2)(λ−3) ⇒ λ₁=2, λ₂=3</div>
             <div class="formula-line">T = [[2, 3], [1, 2]],   T⁻¹ = [[2, −3], [−1, 2]]</div>
-            <div class="metric-row"><span class="metric-label">Spur / Det Check</span><span class="metric-value">2+3 = 5 = Tr(A),  2·3 = 6 = det(A) ✓</span></div>
+            <div class="metric-row"><span class="metric-label">Spur &amp; Det</span><span class="metric-value" style="white-space:nowrap;">2+3=5=Tr(A), 2·3=6=det(A) ✓</span></div>
           </div>
           <div class="gauss-step-card">
             <div style="font-size:13px;font-weight:700;">Konsistenzcheck: TDT⁻¹ vs T⁻¹AT</div>
@@ -730,7 +765,7 @@
         return;
       }
       if (s.mode === "h2a") {
-        const ph = (s.phiDeg * Math.PI) / 180;
+        const ph = (s.h2PhiDeg * Math.PI) / 180;
         const u = [Math.cos(ph), Math.sin(ph)];
         const Au = mul2([[4, -6], [3, -5]], u);
         const crossNorm = Math.abs(u[0] * Au[1] - u[1] * Au[0]) / (Math.hypot(Au[0], Au[1]) + 1e-9);
@@ -756,7 +791,12 @@
               </div>
             </div>
             <div style="font-size:12.5px;color:#475569;">
-              Da <code>A</code> auf <code>ℂ²</code> (4 reelle Dimensionen) wirkt und Eigenwerte komplexe Phasen in <code>ℂ</code> drehen (wie in <code>B2(b)</code>), reicht ein reeller 2D-Kreis nicht aus. Löse <code>det(A − λ1) = 0</code> direkt algebraisch in <code>ℂ</code> und prüfe mit <code>Tr(A)</code>, <code>det(A)</code> und <code>TDT⁻¹ = A</code>.
+              Da <code>A</code> auf <code>ℂ²</code> (4 reelle Dimensionen) wirkt und Eigenwerte Phasen in <code>ℂ</code> drehen (wie in <code>B2(b)</code>), reicht ein reeller 2D-Kreis nicht aus.
+            </div>
+            <div style="font-size:12px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:7px 9px;">
+              <strong>2 Fallen bei nicht-hermiteschem A ∈ ℂ^(2×2):</strong><br/>
+              1. <code>A ≠ A†</code> ⇒ <strong>kein</strong> <code>T⁻¹ = T†</code>, sondern <code>2×2</code>-Inversionsformel nutzen!<br/>
+              2. Beim Auflösen nach <code>v²</code> (mit <code>v¹=1</code>): komplexe Brüche mit konjugiertem Nenner erweitern (<code>z/w = z·w̄/|w|²</code>).
             </div>
           </div>
         `;
@@ -816,9 +856,12 @@
         return `<p><strong>B2(a):</strong> Eine Diagonalisierung wechselt in die schiefe grüne Eigenbasis <code>{v₁, v₂}</code>, in der <code>A</code> nur noch entlang der Achsen um <code>λ₁ = 2</code> bzw. <code>λ₂ = 3</code> streckt.</p>`;
       }
       if (s.mode === "b2bc") {
-        return `<p><strong>Komplexe Eigenwerte:</strong> Reelle Matrizen ohne reelle Fixrichtungen (wie Dreh-Streckungen in B2c) haben ihre Eigenwerte als komplex-konjugiertes Paar in ℂ.</p>`;
+        return `<p><strong>Komplexe Eigenwerte:</strong> Ein reeller Dreh-Streck-Block ohne Fixrichtung (wie der <code>{1,3}</code>-Block in B2c) liefert komplex-konjugierte Paare <code>1 ± i</code>; in B2c sorgt zudem der komplexe Diagonaleintrag <code>A₂₂ = 2i</code> direkt für <code>λ₁ = 2i</code> (ohne <code>−2i</code>-Partner).</p>`;
       }
-      return `<p><strong>Hausaufgabe 2:</strong> Ziehe den blauen Testvektor <code>u</code> — eine Eigenrichtung liegt genau dort vor, wo <code>u</code> und <code>Au</code> parallel (oder exakt antiparallel bei negativem Eigenwert!) auf derselben Geraden durch den Ursprung liegen.</p>`;
+      if (s.mode === "h2c") {
+        return `<p><strong>Hausaufgabe 2(c):</strong> Steuere den dunklen Testvektor <code>u</code> über die beiden Regler <code>θ</code> und <code>φ</code> in einen gelb-roten Hot-Spot der Heatmap (Ziehen im 3D-Fenster dreht die Kamera). Auf einer Eigenrichtung liegt <code>Au</code> exakt parallel oder antiparallel zu <code>u</code>!</p>`;
+      }
+      return `<p><strong>Hausaufgabe 2:</strong> Ziehe den blauen Testvektor <code>u</code> — eine Eigenrichtung liegt genau dort vor, wo <code>u</code> und die normierte Richtung <code>Au</code> parallel (oder exakt antiparallel bei negativem Eigenwert!) auf derselben Geraden liegen.</p>`;
     }
   };
 
@@ -834,7 +877,7 @@
     title: "Symmetrische & hermitesche Matrizen (T⁻¹ = Tᵀ bzw. T†)",
     subtitle: "Warum symmetrische/hermitesche Matrizen stets reelle Eigenwerte und orthogonale Eigenbasen besitzen.",
     layout: "split",
-    defaults: { mode: "b3a_cmp", normed: true, b3Sub: "b", h3Pick: "a", phiDeg: 25 },
+    defaults: { mode: "b3a_cmp", normed: true, b3Sub: "b", h3Pick: "a", h3PhiDeg: 58 },
     presets: (s) => {
       if (s.mode === "b3a_cmp") {
         return [
@@ -845,7 +888,7 @@
       if (s.mode === "h3") {
         return [
           { label: "H3(a) 2×2 reell", patch: { h3Pick: "a" }, rebuildStage: true },
-          { label: "H3(b) 3×3 singulär!", patch: { h3Pick: "b" }, rebuildStage: true },
+          { label: "H3(b) 3×3 reell", patch: { h3Pick: "b" }, rebuildStage: true },
           { label: "H3(c) 3×3 hermitesch", patch: { h3Pick: "c" }, rebuildStage: true }
         ];
       }
@@ -855,29 +898,30 @@
       if (s.mode === "b3a_cmp") {
         return [
           { id: "c2dL", type: "2d", title: "Vergleich: Nicht-symmetrisch B2(a) → schief (7.1°)", caption: "Ohne Symmetrie stehen die Eigenvektoren im spitzen Winkel (arccos(8/√65) ≈ 7.1°) zueinander." },
-          { id: "c2dR", type: "2d", title: "Symmetrisch B3(a): Hauptachsen exakt bei 90°!", caption: "Wegen A = Aᵀ stehen v₁ ⊥ v₂ (T⁻¹ = Tᵀ). Sonderfall hier: |λ₁| = |λ₂| = 5 ⇒ Bild des Kreises bleibt ein Kreis (Radius 5); allgemein entsteht eine Ellipse wie in H3(a)!" }
+          { id: "c2dR", type: "2d", title: `Symmetrisch B3(a): 90°-Hauptachsen (${s.normed ? "normiert ⇒ T⁻¹=Tᵀ" : "unnormiert ⇒ T̃⁻¹≠T̃ᵀ"})`, caption: "Rot = λ₁v₁ (+5), Blau = λ₂v₂ (−5, umgeklappt in Q3!). Sonderfall hier: |λ₁| = |λ₂| = 5 ⇒ A(S¹) bleibt ein Kreis (im Allg. Ellipse wie H3a)." }
         ];
       }
       if (s.mode === "b3bc") {
         return [
-          { id: "c2dL", type: "2d", title: "Komplexes Skalarprodukt in ℂ: ⟨v₁, v₂⟩ = 0 vs v₁ᵀ v₂ ≠ 0", caption: "Blau/Grün (mit Konjugation †): Schritte +½ und −½ heben sich auf zu 0 ✓! Gestrichelt (ohne †): addiert sich fälschlich zu +1." },
+          { id: "c2dL", type: "2d", title: "Komplexes Skalarprodukt in ℂ: ⟨v₁, v₂⟩ = 0 vs v₁ᵀ v₂ ≠ 0", caption: "Spuren vertikal versetzt: Mit Konjugation † heben sich +½ und −½ zu 0 ✓ auf; ohne † addieren sie sich zu +1 ✗." },
           { id: "domR", type: "dom", title: `B3(${s.b3Sub}): Hermitesche Eigenwerte & unitäres T`, caption: "Reelle Eigenwerte trotz komplexer Einträge und T⁻¹ = T†." }
         ];
       }
       if (s.h3Pick === "a") {
         return [
-          { id: "c2dL", type: "2d", title: "H3(a): Symmetrische Ellipse & Richtungsscanner (Klicken)", caption: "Drehe u(φ): Die Hauptachsen dieser Ellipse stehen exakt senkrecht aufeinander." },
+          { id: "c2dL", type: "2d", title: "H3(a): Symmetrischer Richtungsscanner (Klicken/Ziehen)", caption: "Drehe u um den Kreis: Die beiden Eigenrichtungen (u ∥ Au) stehen exakt senkrecht aufeinander!" },
           { id: "domR", type: "dom", title: "Gegebene Matrix H3(a) & Orthogonalitäts-Check", caption: "Nutze die Normierung ‖v_j‖ = 1, damit T⁻¹ = Tᵀ sofort ohne Invertieren folgt." }
         ];
       }
       if (s.h3Pick === "b") {
         return [
-          { id: "c3d", type: "3d", title: "H3(b): Bild der Einheitskugel unter A (3D → flache 2D-Scheibe!)", caption: "Ziehen zum Drehen. Beobachte, wie die 3D-Kugel komplett in eine Ebene kollabiert!" },
-          { id: "domR", type: "dom", title: "Gegebene Matrix H3(b)", caption: "Was verrät dir eine plattgedrückte Kugel über einen der drei Eigenwerte?" }
+          { id: "c3d", type: "3d", title: "H3(b): Bild der Einheitskugel unter A (3D → flache 2D-Scheibe!)", caption: "Ziehen zum Drehen. Beobachte, wie die 3D-Kugel komplett in eine 2D-Ebene kollabiert!" },
+          { id: "domR", type: "dom", title: "Gegebene Matrix H3(b)", caption: "Welche Dimension hat das Bild — und was verrät das über det(A) und einen Eigenwert?" }
         ];
       }
       return [
-        { id: "domR", type: "dom", title: "H3(c): Konjugiert-symmetrische Struktur A = A†", caption: "Vergleiche gegenüberliegende Nebendiagonaleinträge und die reelle Diagonale." }
+        { id: "domL", type: "dom", title: "H3(c): Konjugiert-symmetrische Struktur A = A†", caption: "Reelle Diagonale (grün) + konjugierte Paare (blau / mint)." },
+        { id: "domR", type: "dom", title: "Blatt-08 Entscheidungsbaum & Hermitesch-Check", caption: "Wann normieren? Wann gilt T⁻¹ = Tᵀ, T† oder Gauß?" }
       ];
     },
     controls(s) {
@@ -912,7 +956,7 @@
           options: [{ v: "a", t: "H3(a) 2×2" }, { v: "b", t: "H3(b) 3×3" }, { v: "c", t: "H3(c) 3×3 ℂ" }]
         });
         if (s.h3Pick === "a") {
-          list.push({ type: "range", key: "phiDeg", label: "Testrichtung u (ziehen/schieben)", min: 0, max: 360, step: 2, hideValue: true, hiddenText: "suche…" });
+          list.push({ type: "range", key: "h3PhiDeg", label: "Testrichtung u (ziehen/schieben)", min: 0, max: 360, step: 2, hideValue: true, hiddenText: "suche…" });
         }
       }
       return list;
@@ -922,16 +966,16 @@
         if (!state.pL) state.pL = new Plot2D(canvases.c2dL, { xMin: -6.8, xMax: 6.8, yMin: -6.8, yMax: 6.8 });
         if (!state.pR) state.pR = new Plot2D(canvases.c2dR, { xMin: -6.8, xMax: 6.8, yMin: -6.8, yMax: 6.8 });
         this.renderCmpLeft(state.pL);
-        this.renderCmpRight(state.pR);
+        this.renderCmpRight(state.pR, s);
       } else if (s.mode === "b3bc") {
-        if (!state.pL) state.pL = new Plot2D(canvases.c2dL, { xMin: -0.25, xMax: 1.25, yMin: -0.6, yMax: 0.6 });
+        if (!state.pL) state.pL = new Plot2D(canvases.c2dL, { xMin: -0.2, xMax: 1.25, yMin: -0.65, yMax: 0.65 });
         this.renderHermInner2D(state.pL);
         this.renderB3BCDom(canvases.domR, s);
       } else if (s.h3Pick === "a") {
         if (!state.pL) {
-          state.pL = new Plot2D(canvases.c2dL, { xMin: -2.4, xMax: 2.4, yMin: -2.4, yMax: 2.4 });
+          state.pL = new Plot2D(canvases.c2dL, { xMin: -2.2, xMax: 2.2, yMin: -2.2, yMax: 2.2 });
           state.pL.attachProbe((wx, wy) => {
-            s.phiDeg = Number((((Math.atan2(wy, wx) * 180) / Math.PI + 360) % 360).toFixed(1));
+            s.h3PhiDeg = Number((((Math.atan2(wy, wx) * 180) / Math.PI + 360) % 360).toFixed(1));
             syncUI();
           });
         }
@@ -945,7 +989,8 @@
         this.renderH3B3D(state.sc3d);
         this.renderH3Dom(canvases.domR, s);
       } else {
-        this.renderH3Dom(canvases.domR, s);
+        this.renderH3Dom(canvases.domL, s);
+        this.renderH3CDecisionDom(canvases.domR);
       }
     },
     renderCmpLeft(p2d) {
@@ -953,37 +998,50 @@
       p2d.drawGridAndAxes(m, { xStep: 2, yStep: 2, xLabel: "x¹", yLabel: "x²" });
       drawMappedEllipse2D(p2d, m, [[-1, 6], [-2, 6]], { color: "rgba(100,116,139,0.55)" });
       drawCircle2D(p2d, m, 1, { color: "#cbd5e1" });
-      p2d.drawArrow(m, [0, 0], [4, 2], { color: "#059669", lineWidth: 2.6, label: "v₁" });
+      p2d.drawArrow(m, [0, 0], [4, 2], { color: "#059669", lineWidth: 2.6, label: "v₁", labelOffset: [8, 8] });
       p2d.drawArrow(m, [0, 0], [4.5, 3], { color: "#2563eb", lineWidth: 2.6, label: "v₂ (schief: 7.1°)" });
     },
-    renderCmpRight(p2d) {
+    renderCmpRight(p2d, s) {
       const m = p2d.begin();
       p2d.drawGridAndAxes(m, { xStep: 2, yStep: 2, xLabel: "x¹", yLabel: "x²" });
       drawMappedEllipse2D(p2d, m, [[3, -4], [-4, -3]], { color: "rgba(5,150,105,0.65)", fill: "rgba(16,185,129,0.08)" });
-      drawCircle2D(p2d, m, 1, { color: "#cbd5e1" });
-      const v1 = [2, -1], v2 = [1, 2];
-      drawRightAngle2D(p2d, m, v1, v2, 0.75, "#059669");
-      p2d.drawArrow(m, [0, 0], vecScale([2 / Math.sqrt(5), -1 / Math.sqrt(5), 0], 5).slice(0, 2), { color: "#dc2626", lineWidth: 2.8, label: "λ₁v₁ (90°)" });
-      p2d.drawArrow(m, [0, 0], vecScale([1 / Math.sqrt(5), 2 / Math.sqrt(5), 0], 5).slice(0, 2), { color: "#2563eb", lineWidth: 2.8, label: "λ₂v₂" });
+      drawCircle2D(p2d, m, 1, { color: "#94a3b8", lineWidth: 1.4 });
+      const s5 = Math.sqrt(5);
+      const lam1v1 = [2 * s5, -s5];
+      const lam2v2 = [-s5, -2 * s5];
+      drawRightAngle2D(p2d, m, lam1v1, lam2v2, 0.75, "#059669");
+      p2d.drawArrow(m, [0, 0], lam1v1, { color: "#dc2626", lineWidth: 2.8, label: "λ₁v₁ (+5)" });
+      p2d.drawArrow(m, [0, 0], lam2v2, { color: "#2563eb", lineWidth: 2.8, label: "λ₂v₂ (−5, 90°)" });
+      if (s.normed) {
+        p2d.drawArrow(m, [0, 0], [2 / s5, -1 / s5], { color: "#0f172a", lineWidth: 2.2, label: "v₁" });
+        p2d.drawArrow(m, [0, 0], [1 / s5, 2 / s5], { color: "#0f172a", lineWidth: 2.2, label: "v₂ (‖v‖=1)" });
+      } else {
+        p2d.drawArrow(m, [0, 0], [2, -1], { color: "#d97706", dash: [4, 3], lineWidth: 2.3, label: "ṽ₁=(2,−1)ᵀ" });
+        p2d.drawArrow(m, [0, 0], [2, 4], { color: "#d97706", dash: [4, 3], lineWidth: 2.3, label: "ṽ₂=(2,4)ᵀ ≠ 1" });
+      }
     },
     renderHermInner2D(p2d) {
       const m = p2d.begin();
-      p2d.drawGridAndAxes(m, { xStep: 0.5, yStep: 0.5, xLabel: "Re", yLabel: "Im" });
-      // v1 = 1/sqrt(2) (1, i)^T, v2 = 1/sqrt(2) (1, -i)^T
-      // Correct Hermitian: conj(v1_1)*v2_1 = +0.5, conj(v1_2)*v2_2 = (-i)(-i)/2 = -0.5 -> sum = 0!
-      // Wrong (no conj): v1_1*v2_1 = +0.5, v1_2*v2_2 = (i)(-i)/2 = +0.5 -> sum = +1!
-      p2d.drawArrow(m, [0, 0], [0.5, 0], { color: "#2563eb", lineWidth: 2.8, label: "Term 1 (+½)" });
-      p2d.drawArrow(m, [0.5, 0.03], [0, 0.03], { color: "#059669", lineWidth: 2.8, label: "mit †: −½ ⇒ 0 ✓" });
-      p2d.drawArrow(m, [0.5, -0.04], [1.0, -0.04], { color: "#dc2626", dash: [4, 3], lineWidth: 2.2, label: "ohne †: +½ ⇒ 1 ✗" });
-      p2d.drawPoint(m, [0, 0], { color: "#059669", radius: 5 });
+      p2d.drawGridAndAxes(m, { xStep: 0.5, yStep: 0.5, xLabel: "Re", yLabel: "Spur" });
+      p2d.drawArrow(m, [0, 0], [0.5, 0], { color: "#2563eb", lineWidth: 2.8, label: "Term 1 (+½)", labelPos: "mid", labelOffset: [0, -14] });
+      p2d.drawArrow(m, [0.5, 0.28], [0, 0.28], { color: "#059669", lineWidth: 2.8, label: "mit †: −½ ⇒ 0 ✓", labelPos: "mid", labelOffset: [0, -14] });
+      p2d.drawArrow(m, [0.5, -0.28], [1.0, -0.28], { color: "#dc2626", dash: [4, 3], lineWidth: 2.2, label: "ohne †: +½ ⇒ 1 ✗", labelPos: "mid", labelOffset: [0, 16] });
+      p2d.drawPoint(m, [0, 0.28], { color: "#059669", radius: 4.5 });
+      p2d.drawPoint(m, [1.0, -0.28], { color: "#dc2626", radius: 4.5 });
     },
     renderB3BCDom(root, s) {
       if (s.b3Sub === "b") {
         root.innerHTML = `
           <div class="gauss-step-card">
             <div style="font-size:13px;font-weight:700;">B3(b): Hermitesche 2×2-Matrix</div>
-            <div class="formula-line">A = [[1, i], [−i, 1]] ⇒ λ₁ = 0, λ₂ = 2  (Tr=2, det=0)</div>
-            <div class="formula-line">v₁ = 1/√2 (1, i)ᵀ,   v₂ = 1/√2 (1, −i)ᵀ</div>
+            <div class="mat-board" style="padding:2px 0;">
+              <span class="mat-op">A =</span>
+              <div class="mat-grid" style="grid-template-columns:repeat(2, minmax(42px, auto));">
+                <div class="mat-cell pivot">1</div><div class="mat-cell block-a">i</div>
+                <div class="mat-cell block-a">−i</div><div class="mat-cell pivot">1</div>
+              </div>
+            </div>
+            <div class="formula-line">λ₁ = 0, λ₂ = 2  (Tr=2, det=0)  |  v₁ = 1/√2 (1, i)ᵀ, v₂ = 1/√2 (1, −i)ᵀ</div>
             <div class="formula-line">T = 1/√2 [[1, 1], [i, −i]],   T⁻¹ = T† = 1/√2 [[1, −i], [1, i]]</div>
           </div>
         `;
@@ -991,24 +1049,32 @@
         root.innerHTML = `
           <div class="gauss-step-card">
             <div style="font-size:13px;font-weight:700;">B3(c): Hermitesche 3×3-Matrix</div>
-            <div class="formula-line">A = [[1,0,−i],[0,1,0],[i,0,1]] ⇒ λ₁=1, λ₂=0, λ₃=2</div>
-            <div class="formula-line">v₁ = (0,1,0)ᵀ,  v₂ = 1/√2 (1,0,−i)ᵀ,  v₃ = 1/√2 (1,0,i)ᵀ</div>
-            <div class="formula-line">T⁻¹ = T† = [[0,1,0], [1/√2, 0, i/√2], [1/√2, 0, −i/√2]]</div>
+            <div class="mat-board" style="padding:2px 0;">
+              <span class="mat-op">A =</span>
+              <div class="mat-grid" style="grid-template-columns:repeat(3, minmax(40px, auto));">
+                <div class="mat-cell pivot">1</div><div class="mat-cell">0</div><div class="mat-cell block-a">−i</div>
+                <div class="mat-cell">0</div><div class="mat-cell pivot">1</div><div class="mat-cell">0</div>
+                <div class="mat-cell block-a">i</div><div class="mat-cell">0</div><div class="mat-cell pivot">1</div>
+              </div>
+            </div>
+            <div class="formula-line">λ₁=1 (v₁=(0,1,0)ᵀ),  λ₂=0 (v₂=1/√2 (1,0,−i)ᵀ),  λ₃=2 (v₃=1/√2 (1,0,i)ᵀ)</div>
+            <div class="formula-line">T⁻¹ = T† = [[0, 1, 0], [1/√2, 0, i/√2], [1/√2, 0, −i/√2]]</div>
           </div>
         `;
       }
     },
     renderH3A2D(p2d, s) {
       const m = p2d.begin();
-      p2d.drawGridAndAxes(m, { xStep: 0.5, yStep: 0.5, xLabel: "x¹", yLabel: "x²" });
+      p2d.drawGridAndAxes(m, { xStep: 1, yStep: 1, xLabel: "x¹", yLabel: "x²" });
       const A = [[-1.9, 0.3], [0.3, -1.1]];
-      drawMappedEllipse2D(p2d, m, A, { color: "rgba(5,150,105,0.6)", fill: "rgba(16,185,129,0.08)" });
       drawCircle2D(p2d, m, 1, { color: "#2563eb", lineWidth: 1.5 });
-      const ph = (s.phiDeg * Math.PI) / 180;
+      const ph = (s.h3PhiDeg * Math.PI) / 180;
       const u = [Math.cos(ph), Math.sin(ph)];
       const Au = mul2(A, u);
-      const collinear = Math.abs(u[0] * Au[1] - u[1] * Au[0]) / (Math.hypot(Au[0], Au[1]) + 1e-9) < 0.045;
-      p2d.drawArrow(m, [0, 0], Au, { color: collinear ? "#059669" : "#dc2626", lineWidth: 2.8, label: collinear ? "Au (Hauptachse!)" : "Au" });
+      const lenAu = Math.hypot(Au[0], Au[1]) || 1;
+      const dirAu = [(Au[0] / lenAu) * 1.55, (Au[1] / lenAu) * 1.55];
+      const collinear = Math.abs(u[0] * Au[1] - u[1] * Au[0]) / (lenAu + 1e-9) < 0.045;
+      p2d.drawArrow(m, [0, 0], dirAu, { color: collinear ? "#059669" : "#dc2626", lineWidth: 2.8, label: collinear ? "Richtung Au (Hauptachse!)" : "Richtung Au" });
       p2d.drawArrow(m, [0, 0], u, { color: "#2563eb", lineWidth: 2.5, label: "u" });
     },
     renderH3B3D(sc) {
@@ -1049,7 +1115,7 @@
                 <div class="mat-cell">0</div><div class="mat-cell">1</div><div class="mat-cell">0</div>
               </div>
             </div>
-            <div style="font-size:12.5px;color:#475569;">Schau auf das 3D-Bild links: Die gesamte Einheitskugel wird zu einer flachen 2D-Scheibe gequetscht (weil Zeile 1 = Zeile 3 ist!). Welcher Eigenwert muss also vorkommen?</div>
+            <div style="font-size:12.5px;color:#475569;">Drehe das 3D-Bild links: Welche Dimension hat das Bild der Einheitskugel — und was folgt daraus für <code>det(A)</code> und einen der Eigenwerte?</div>
           </div>
         `;
       } else {
@@ -1065,11 +1131,33 @@
               </div>
             </div>
             <div style="font-size:12.5px;color:#475569;">
-              Die Diagonale ist reell (grün), und gespiegelte Nebendiagonal-Paare (blau / mint) sind exakt komplex konjugiert zueinander (<code>A† = A</code>). Darum sind alle Eigenwerte reell, und normierte Eigenvektoren liefern sofort <code>T⁻¹ = T†</code>.
+              Die Diagonale ist reell (grün), und gespiegelte Nebendiagonal-Paare (blau / mint) sind exakt komplex konjugiert zueinander (<code>A† = A</code>). Beim Ausmultiplizieren von <code>det(A−λ1)</code> aufpassen: <code>−(i)(−i) = +1</code> — und Faktor <code>(1−λ)</code> zuerst ausklammern!
             </div>
           </div>
         `;
       }
+    },
+    renderH3CDecisionDom(root) {
+      root.innerHTML = `
+        <div class="gauss-step-card">
+          <div style="font-size:13px;font-weight:700;">Blatt-08 Entscheidungsbaum: Welche Basis &amp; Inverse?</div>
+          <table class="mini-table">
+            <thead><tr><th>Matrixtyp</th><th>Normieren?</th><th>Inverse T⁻¹</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Allgemein</strong> (<code>H2</code>)</td><td>Nein (<code>v¹=1</code>)</td><td>Per 2×2-Formel / Gauß</td></tr>
+              <tr><td><strong>Symmetrisch</strong> <code>A=Aᵀ</code></td><td><strong>Ja</strong> (<code>‖v‖=1</code>)</td><td><code>T⁻¹ = Tᵀ</code> (gratis!)</td></tr>
+              <tr><td><strong>Hermitesch</strong> <code>A=A†</code></td><td><strong>Ja</strong> (<code>‖v‖=1</code>)</td><td><code>T⁻¹ = T†</code> (<code>i↦−i</code> &amp; transponieren!)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="gauss-step-card">
+          <div style="font-size:13px;font-weight:700;">Warum haben hermitesche Matrizen reelle Eigenwerte?</div>
+          <div class="formula-line">λ‖v‖² = v† A v = (v† A† v)† = (v† A v)† = λ̄‖v‖²  ⇒  λ = λ̄ ∈ ℝ ✓</div>
+          <div style="font-size:12px;color:#475569;">
+            Und bei verschiedenen Eigenwerten stehen die Spalten automatisch komplex-orthogonal (<code>v_i† v_j = 0</code>), sodass normiert sofort <code>T† T = 1</code> gilt.
+          </div>
+        </div>
+      `;
     },
     readout(s) {
       if (s.mode === "b3a_cmp") {
@@ -1126,14 +1214,14 @@
         {
           id: "c2dL",
           type: "2d",
-          title: "H4: Geometrie des effektiven Vektors (|Δ|, B) & Länge X",
-          caption: "Bewege B von −3 nach +3: Bei |Δ| > 0 weicht der lila Pfeil X = √(B²+|Δ|²) um mindestens |Δ| vom Ursprung aus!"
+          title: "H4: Geometrie des effektiven Vektors (|Δ|, B) & Länge X (Ziehen)",
+          caption: "Ziehe X im Plot oder bewege B: Bei |Δ| > 0 weicht die Hypotenuse X = √(B²+|Δ|²) um mindestens |Δ| vom Ursprung aus!"
         },
         {
           id: "domR",
           type: "dom",
           title: "Qubit-Hamiltonian H(B, Δ) & Phasenfaktor Δ = |Δ|e^(iφ)",
-          caption: "Links/Oben: Diagonale ±B vs. Kopplung Δ. Unten: Phasen-Uhr für Δ und Δ̄."
+          caption: "Oben: Diagonale ±B vs. Kopplung Δ. Unten: Phasen-Uhren für Δ und Δ̄ (Radius skaliert mit |Δ|)."
         }
       ];
     },
@@ -1169,13 +1257,20 @@
           });
         }
         if (!state.sc3d) {
-          state.sc3d = new Scene3D(canvases.c3d, { yaw: 0.72, pitch: 0.42, baseScale: 68, target: [0, 0, 0] });
+          state.sc3d = new Scene3D(canvases.c3d, { yaw: 1.15, pitch: 0.36, baseScale: 68, target: [0, 0, 0] });
           state.sc3d.onRender = () => this.renderB43D(state.sc3d, s);
         }
         this.renderB42D(state.pL, s);
         this.renderB43D(state.sc3d, s);
       } else {
-        if (!state.pL) state.pL = new Plot2D(canvases.c2dL, { xMin: -1.4, xMax: 3.0, yMin: -3.4, yMax: 3.4 });
+        if (!state.pL) {
+          state.pL = new Plot2D(canvases.c2dL, { xMin: -1.4, xMax: 3.0, yMin: -3.4, yMax: 3.4 });
+          state.pL.attachProbe((wx, wy) => {
+            s.dAbs = Number(Math.max(0, Math.min(1.5, wx)).toFixed(2));
+            s.B = Number(Math.max(-3, Math.min(3, wy)).toFixed(1));
+            syncUI();
+          });
+        }
         this.renderH42D(state.pL, s);
         this.renderH4Dom(canvases.domR, s);
       }
@@ -1188,9 +1283,10 @@
       p2d.drawPolyline(m, [[0, 3], [5, 3]], { color: "#2563eb", lineWidth: 2.3 });
       p2d.drawPolyline(m, [[s.x, -0.2], [s.x, 5.1]], { color: "#64748b", dash: [4, 3], lineWidth: 1.6 });
 
-      p2d.drawPoint(m, [s.x, s.x], { color: "#dc2626", radius: 5, label: `λ₁=${fmt(s.x, 1)}` });
-      p2d.drawPoint(m, [s.x, 2], { color: "#059669", radius: 5, label: "λ₂=2" });
-      p2d.drawPoint(m, [s.x, 3], { color: "#2563eb", radius: 5, label: "λ₃=3" });
+      const nearCross = Math.abs(s.x - 2) < 0.45 || Math.abs(s.x - 3) < 0.45;
+      p2d.drawPoint(m, [s.x, s.x], { color: "#dc2626", radius: 5, label: `λ₁=${fmt(s.x, 1)}`, offset: nearCross ? [-48, -10] : [8, -10] });
+      p2d.drawPoint(m, [s.x, 2], { color: "#059669", radius: 5, label: "λ₂=2", offset: [10, 14] });
+      p2d.drawPoint(m, [s.x, 3], { color: "#2563eb", radius: 5, label: "λ₃=3", offset: [10, -14] });
     },
     renderB43D(sc, s) {
       sc.clear();
@@ -1213,28 +1309,39 @@
         drawCircle2D(p2d, m, s.dAbs, { color: "rgba(217,119,6,0.45)", dash: [4, 3], lineWidth: 1.5 });
       }
       p2d.drawPolyline(m, [[s.dAbs, -3.2], [s.dAbs, 3.2]], { color: "rgba(217,119,6,0.35)", dash: [5, 3], lineWidth: 1.5 });
-      p2d.drawArrow(m, [0, 0], [s.dAbs, 0], { color: "#d97706", lineWidth: 2.4, label: "|Δ|", labelPos: "mid", labelOffset: [0, 14] });
-      p2d.drawArrow(m, [s.dAbs, 0], [s.dAbs, s.B], { color: "#2563eb", lineWidth: 2.4, label: "B", labelPos: "mid", labelOffset: [12, 0] });
-      p2d.drawArrow(m, [0, 0], [s.dAbs, s.B], { color: "#7c3aed", lineWidth: 3.0, label: "X", labelPos: "mid", labelOffset: [-10, -8] });
-      if (s.dAbs > 0.05 && Math.hypot(s.dAbs, s.B) > 0.2) {
+      if (s.dAbs > 0.04) {
+        p2d.drawArrow(m, [0, 0], [s.dAbs, 0], { color: "#d97706", lineWidth: 2.4, label: "|Δ|", labelPos: "mid", labelOffset: [s.dAbs < 0.35 ? 16 : 0, 15] });
+      }
+      if (Math.abs(s.B) > 0.04) {
+        p2d.drawArrow(m, [s.dAbs, 0], [s.dAbs, s.B], { color: "#2563eb", lineWidth: 2.4, label: "B", labelPos: "mid", labelOffset: [12, 0] });
+      }
+      const lenX = Math.hypot(s.dAbs, s.B);
+      if (lenX > 0.06) {
+        p2d.drawArrow(m, [0, 0], [s.dAbs, s.B], { color: "#7c3aed", lineWidth: 3.0, label: "X", labelPos: "mid", labelOffset: [-10, -8] });
+      } else {
+        p2d.drawPoint(m, [0, 0], { color: "#7c3aed", radius: 5, label: "X = 0" });
+      }
+      if (s.dAbs > 0.08 && lenX > 0.25) {
         const ang = Math.atan2(s.B, s.dAbs);
-        const rArc = Math.min(0.5, s.dAbs * 0.6);
-        const arcPts = [];
-        const steps = 16;
-        for (let i = 0; i <= steps; i++) {
-          const a = (i / steps) * ang;
-          arcPts.push([rArc * Math.cos(a), rArc * Math.sin(a)]);
+        if (Math.abs(ang) > 0.14) {
+          const rArc = Math.min(0.5, s.dAbs * 0.6);
+          const arcPts = [];
+          const steps = 16;
+          for (let i = 0; i <= steps; i++) {
+            const a = (i / steps) * ang;
+            arcPts.push([rArc * Math.cos(a), rArc * Math.sin(a)]);
+          }
+          p2d.drawPolyline(m, arcPts, { color: "rgba(124,58,237,0.75)", lineWidth: 1.8 });
+          const [ax, ay] = p2d.toPx((rArc + 0.18) * Math.cos(ang * 0.5), (rArc + 0.18) * Math.sin(ang * 0.5), m);
+          const { ctx } = m;
+          ctx.save();
+          ctx.font = "700 12px Segoe UI, sans-serif";
+          ctx.fillStyle = "#6d28d9";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("α", ax, ay);
+          ctx.restore();
         }
-        p2d.drawPolyline(m, arcPts, { color: "rgba(124,58,237,0.75)", lineWidth: 1.8 });
-        const [ax, ay] = p2d.toPx((rArc + 0.18) * Math.cos(ang * 0.5), (rArc + 0.18) * Math.sin(ang * 0.5), m);
-        const { ctx } = m;
-        ctx.save();
-        ctx.font = "700 12px Segoe UI, sans-serif";
-        ctx.fillStyle = "#6d28d9";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("α", ax, ay);
-        ctx.restore();
       }
     },
     renderH4Dom(root, s) {
@@ -1250,19 +1357,21 @@
           <div class="mat-board">
             <span class="mat-op">H =</span>
             <div class="mat-grid" style="grid-template-columns:repeat(2, minmax(76px, auto));">
-              <div class="mat-cell rhs">${fmt(s.B, 2)}</div><div class="mat-cell block-b">Δ̄</div>
+              <div class="mat-cell rhs">${fmt(s.B, 2)}</div><div class="mat-cell block-b"><span style="text-decoration:overline;">Δ</span></div>
               <div class="mat-cell block-b">Δ</div><div class="mat-cell rhs">${fmt(-s.B, 2)}</div>
             </div>
           </div>
           <div class="formula-line">X ≡ [B² + |Δ|²]^(1/2) = ${fmt(X, 3)}   (hier ≥ |Δ| = ${fmt(s.dAbs, 2)})</div>
           <div style="font-size:12px;color:#475569;"><strong>Regime:</strong> ${regime}</div>
           <div style="font-size:12px;color:#1e3a8a;background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:7px 9px;">
-            <strong>Brücke zu H4(b):</strong> Beim Durchlauf <code>B ∈ (−∞, +∞)</code> dreht die Hypotenuse <code>X</code> um den Winkel <code>α ∈ (−90°, +90°)</code>. Überlege für deine Skizzen: Wie verhalten sich <code>X/|Δ|</code> und <code>B/X = sin α</code> für <code>B → −∞</code>, <code>B = 0</code> und <code>B → +∞</code>?
+            <strong>Algebra- &amp; Grenzfall-Check für H4(b):</strong><br/>
+            1. <code>|Δ|² = X² − B² = (X + B)(X − B)</code> hilft beim Kürzen von <code>√(X ± B)</code> (Vorzeichen <code>B − X = −(X − B) ≤ 0</code> beachten!).<br/>
+            2. Schau direkt auf <code>H</code> für <code>B ≪ −|Δ|</code>, <code>B = 0</code> und <code>B ≫ +|Δ|</code>: Welcher Basisvektor <code>(1,0)ᵀ</code> vs. <code>(0,1)ᵀ</code> hat jeweils die niedrigere Diagonale?
           </div>
         </div>
         <div class="phasor-grid">
-          ${renderPhasorSVG(reD, imD, "Δ = |Δ|e^(iφ)", "#059669")}
-          ${renderPhasorSVG(reD, -imD, "Δ̄ = |Δ|e^(−iφ)", "#7c3aed")}
+          ${renderPhasorSVG(reD, imD, "Δ = |Δ|e^(iφ)", "#059669", 1.5)}
+          ${renderPhasorSVG(reD, -imD, "<span style='text-decoration:overline;'>Δ</span> = |Δ|e^(−iφ)", "#7c3aed", 1.5)}
         </div>
       `;
     },
@@ -1276,7 +1385,7 @@
           ? "Defektiv: v₃ = v₁ (x = 3)!"
           : "3 lin. unabh. Eigenvektoren ✓";
         return `
-          <div class="formula-line">λ₁=x, λ₂=2, λ₃=3  (∑λ = x+5 = Tr A, ∏λ = 6x = det A)</div>
+          <div class="formula-line">A(x) = [[x,1,0], [1,2,1], [3−x,−1,3]]  ⇒  λ₁=x, λ₂=2, λ₃=3</div>
           <div class="metric-row"><span class="metric-label">Basis-Status</span><span class="metric-value">${status}</span></div>
           <div class="metric-row"><span class="metric-label">v₁ (unnorm.)</span><span class="metric-value">(1, 0, −1)ᵀ</span></div>
           <div class="metric-row"><span class="metric-label">v₂ (unnorm.)</span><span class="metric-value">(1, ${fmt(2 - s.x, 1)}, −1)ᵀ</span></div>
@@ -1284,15 +1393,23 @@
         `;
       }
       const X = Math.hypot(s.B, s.dAbs);
+      const ratioStr =
+        s.dAbs > 1e-6
+          ? fmt(s.B / s.dAbs, 2)
+          : Math.abs(s.B) <= 1e-6
+          ? "0/0 (undef.)"
+          : s.B > 0
+          ? "+∞"
+          : "−∞";
       return `
         <div class="formula-line">H = [[B, Δ̄], [Δ, −B]],   X = [B² + |Δ|²]^(1/2)</div>
         <div class="metric-row"><span class="metric-label">Länge X</span><span class="metric-value">${fmt(X, 3)}</span></div>
-        <div class="metric-row"><span class="metric-label">Verhältnis B/|Δ|</span><span class="metric-value">${s.dAbs > 1e-6 ? fmt(s.B / s.dAbs, 2) : (s.B >= 0 ? "+∞" : "−∞")}</span></div>
+        <div class="metric-row"><span class="metric-label">Verhältnis B/|Δ|</span><span class="metric-value">${ratioStr}</span></div>
       `;
     },
     insight: (s) =>
       s.mode === "b4"
-        ? `<p><strong>B4:</strong> Ohne Ausmultiplizieren bleibt die Zeile mit <code>λ = x</code> direkt faktorisiert stehen (bei <code>x = 4</code>: <code>(1,−2,−1)ᵀ</code> und <code>(1,−1,−2)ᵀ</code>). Wichtig: Sowohl bei <code>x = 2</code> (<code>v₂ → v₁</code>) als auch bei <code>x = 3</code> (<code>v₃ → v₁</code>) verliert die nicht-symmetrische Matrix eine Eigenrichtung — ganz anders als bei symmetrischer Entartung in <code>B5</code>, die eine volle 2D-Eigenebene behält!</p>`
+        ? `<p><strong>B4:</strong> <em>Rechentrick:</em> Ausmultiplizieren vermeiden! Mit dem Hinweis <code>λ = x</code> bleibt <code>(x−λ)(2−λ)(3−λ)</code> direkt stehen, da die restlichen Summanden <code>(3−x)+(x−λ)−(3−λ) = 0</code> sich aufheben. Sowohl bei <code>x = 2</code> (<code>v₂ → v₁</code>) als auch bei <code>x = 3</code> (<code>v₃ → v₁</code>) verliert <code>A(x)</code> eine Eigenrichtung — anders als in <code>B5</code>!</p>`
         : `<p><strong>Hausaufgabe 4 (Qubit):</strong> Sobald Kopplung <code>|Δ| &gt; 0</code> aktiv ist, kann die Hypotenuse <code>X = √(B²+|Δ|²)</code> bei keinem <code>B</code> zu Null werden — und genau die Drehung dieses rechtwinkligen Dreiecks bewirkt, dass Eigenwerte sich abstoßen und Eigenvektoren ihre Rollen tauschen.</p>`
   };
 

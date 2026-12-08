@@ -30,7 +30,7 @@
   function renderPhasorSVG(re, im, label, color = "#2563eb") {
     const mag = Math.hypot(re, im);
     const cx = 42, cy = 44, R = 26;
-    const scale = mag > 1e-6 ? R * Math.min(1, mag / 0.85) : 0;
+    const scale = mag > 1e-6 ? R * Math.min(1, mag) : 0;
     const nx = mag > 1e-6 ? re / mag : 0;
     const ny = mag > 1e-6 ? im / mag : 0;
     const px = cx + scale * nx;
@@ -68,7 +68,7 @@
     title: "Entartete Eigenwerte, Gram-Schmidt & 4×4-Blockstruktur",
     subtitle: "Warum entartete Eigenwerte eine ganze 2D-Eigenebene aufspannen — und wie Gram-Schmidt darin eine 90°-Basis baut.",
     layout: (s) => (s.mode === "h5_blk" ? "single" : "split"),
-    defaults: { mode: "b5", gsT: 1.0, rotDeg: 0, h5RotDeg: 25, showCross: true, groupBlocks: false },
+    defaults: { mode: "b5", gsT: 1.0, rotDeg: 0, h5RotDeg: 45, showCross: true, groupBlocks: false },
     presets: (s) => {
       if (s.mode === "b5") {
         return [
@@ -79,8 +79,8 @@
       }
       if (s.mode === "h5_gs") {
         return [
-          { label: "Winkel 25° in Ebene", patch: { h5RotDeg: 25, showCross: true } },
-          { label: "Um 60° gedreht", patch: { h5RotDeg: 85, showCross: true } }
+          { label: "Winkel 45° in Ebene", patch: { h5RotDeg: 45, showCross: true } },
+          { label: "Um 60° gedreht", patch: { h5RotDeg: 105, showCross: true } }
         ];
       }
       return [
@@ -217,14 +217,33 @@
       sc.render();
     },
     renderDom(root, s) {
+      const gaussDiagHtml = `
+        <table class="mini-table">
+          <thead><tr><th>Gauß-Diagnose bei (A − λ1)v = 0</th><th>Bedeutung</th></tr></thead>
+          <tbody>
+            <tr><td><code>0 Nullzeilen</code></td><td>Rechenfehler! <code>λ</code> ist kein Eigenwert (<code>det ≠ 0</code>).</td></tr>
+            <tr><td><code>1 Nullzeile</code></td><td>1 freier Parameter ⇒ 1D-Eigenlinie.</td></tr>
+            <tr><td><code>2 Nullzeilen</code></td><td>2 freie Parameter ⇒ 2D-Eigenebene ⇒ GS <em>nur</em> hier anwenden!</td></tr>
+          </tbody>
+        </table>
+      `;
       if (s.mode === "b5") {
         root.innerHTML = `
           <div class="gauss-step-card">
-            <div style="font-size:13px;font-weight:700;">B5: Entartete Eigenwerte &amp; Gram-Schmidt</div>
+            <div style="font-size:13px;font-weight:700;">B5: Gegebene Matrix A &amp; Gram-Schmidt-Lösung</div>
+            <div class="mat-board" style="padding:2px 0;">
+              <span class="mat-op">A =</span>
+              <div class="mat-grid" style="grid-template-columns:repeat(3, minmax(40px, auto));">
+                <div class="mat-cell">2</div><div class="mat-cell">−1</div><div class="mat-cell">2</div>
+                <div class="mat-cell">−1</div><div class="mat-cell">2</div><div class="mat-cell">−2</div>
+                <div class="mat-cell">2</div><div class="mat-cell">−2</div><div class="mat-cell">5</div>
+              </div>
+            </div>
             <div class="formula-line">det(A−λ1) = −(λ−1)²(λ−7)  ⇒  λ₁=λ₂=1, λ₃=7</div>
             <div class="formula-line">Eigenebene (λ=1): v¹ − v² + 2v³ = 0  (2 freie Parameter!)</div>
             <div class="formula-line">v'₁ = 1/√2 (1,1,0)ᵀ,  v'₂,⊥ = v₂ − v'₁(v'₁·v₂) = (−1,1,1)ᵀ</div>
             <div class="formula-line">T = [[1/√2, −1/√3, 1/√6], [1/√2, 1/√3, −1/√6], [0, 1/√3, 2/√6]]</div>
+            ${gaussDiagHtml}
           </div>
         `;
       } else {
@@ -242,8 +261,9 @@
             <div class="formula-line">Hinweis vom Blatt: v₃ = 1/√3 (1, 1, 1)ᵀ  (zu λ₂ = λ₃)</div>
             <div class="formula-line">Trick im ℝ³: v_b = n × v₃  (oder Gram-Schmidt in Ebene ⊥ n)</div>
             <div style="font-size:12.5px;color:#475569;">
-              Weil Eigenvektoren zu verschiedenen Eigenwerten automatisch senkrecht aufeinander stehen, spannt der einfache Eigenvektor <code>n</code> die gesamte 2D-Eigenebene <code>⊥ n</code> eindeutig auf. Sobald du <code>n</code> kennst, liefert <code>n × v₃</code> (oder Gram-Schmidt) sofort den fehlenden Partner!
+              Der einfache Eigenvektor <code>n</code> spannt die gesamte 2D-Eigenebene <code>⊥ n</code> eindeutig auf — daher genügt ein weiterer Vektor darin (hier <code>v₃</code>) plus <code>n × v₃</code> (oder GS)!
             </div>
+            ${gaussDiagHtml}
           </div>
         `;
       }
@@ -285,6 +305,10 @@
           <div style="font-size:12.5px;color:#475569;">
             <strong>Erkenntnis:</strong> Die Zeilen/Spalten <code>{1, 4}</code> (blau) mischen niemals mit <code>{2, 3}</code> (grün)! Wenn du <code>det(A − λ1)</code> nach Nullzeilen/-spalten entwickelst, zerfällt das 4×4-Polynom sofort in das Produkt zweier einfacher 2×2-Determinanten.
           </div>
+          <div style="font-size:12px;color:#1e3a8a;background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:7px 9px;">
+            <strong>Block-Bonus für Eigenvektoren (automatische Orthogonalität!):</strong><br/>
+            Jeder Eigenvektor aus dem <code>{1,4}</code>-Block hat die Form <code>(u¹, 0, 0, u⁴)ᵀ</code>, jeder aus <code>{2,3}</code> die Form <code>(0, w², w³, 0)ᵀ</code> ⇒ ihr Skalarprodukt <code>u†w = 0</code> verschwindet automatisch — selbst bei entarteten Eigenwerten aus verschiedenen Blöcken!
+          </div>
         </div>
       `;
     },
@@ -302,7 +326,7 @@
     },
     insight: (s) =>
       s.mode === "b5"
-        ? `<p><strong>B5:</strong> Bei entarteten Eigenwerten bleibt nach dem Gauß-Verfahren nur noch eine einzige Gleichung übrig — sie beschreibt die 2D-Eigenebene senkrecht zu <code>v₃</code>. Drehe <code>rotDeg</code>, um zu sehen, dass jede orthonormale Wahl in dieser Ebene <code>A</code> diagonalisiert.</p>`
+        ? `<p><strong>B5:</strong> Bei entarteten Eigenwerten bleibt nach dem Gauß-Verfahren nur noch eine einzige Gleichung übrig — sie beschreibt die 2D-Eigenebene senkrecht zu <code>v₃</code>. Drehe den Regler „Eigenbasis in Ebene drehen“, um zu sehen, dass jede orthonormale Wahl in dieser Ebene <code>A</code> diagonalisiert.</p>`
         : s.mode === "h5_gs"
         ? `<p><strong>Hausaufgabe 5(a):</strong> Bestimme zuerst den einfachen Eigenvektor (<code>n</code>): Er legt die 2D-Eigenebene senkrecht zu ihm fest. Zusammen mit dem Hinweis <code>v₃ = (1,1,1)ᵀ/√3</code> findest du den zweiten Eigenvektor in dieser Ebene direkt per Kreuzprodukt <code>n × v₃</code> oder Gram-Schmidt!</p>`
         : `<p><strong>Hausaufgabe 5(b):</strong> Schalte oben auf <em>gruppiert</em> um — man sieht sofort, warum sich die 4×4-Matrix komplett in ein blaues 2×2-System und ein grünes 2×2-System aufspaltet (inklusive hermitesch konjugiertem <code>T⁻¹ = T†</code>).</p>`
@@ -340,13 +364,13 @@
             id: "c2dL",
             type: "2d",
             title: "B6: Original (x, y) — gedrehte Gauß-Glocke (45°)",
-            caption: "Mischterm 2(a−3)xy koppelt x & y. Rot/Grün = Hauptachsen v₁, v₂."
+            caption: "Mischterm 2(a−3)xy koppelt x & y. Rot/Grün = Hauptachsen v₁, v₂; gestrichelt = Einheitsquadrat (Fläche 1)."
           },
           {
             id: "c2dR",
             type: "2d",
             title: "B6: Transformiert (x̃, ỹ) — entkoppelt mit J = |det T| = 1",
-            caption: "In Eigenkoordinaten verschwinden alle Mischterme: 2a x̃² + 6 ỹ²."
+            caption: "In Eigenkoordinaten verschwinden Mischterme (2a x̃² + 6 ỹ²); das Quadrat wird zur Raute (Fläche 1 ⇒ J = 1)."
           }
         ];
       }
@@ -433,7 +457,7 @@
         (a + 2) * (x * x + y * y + z * z) + 2 * (a - 1) * (x * y + y * z + x * z);
       const tCol = a < 1 ? 0.15 : Math.abs(a - 1) < 0.08 ? 0.45 : 0.85;
       const baseRgb = scalarColor(tCol);
-      sc.addParametricSurface(0, Math.PI, 12, 0, Math.PI * 2, 22, (th, ph) => {
+      sc.addParametricSurface(0, Math.PI, 18, 0, Math.PI * 2, 32, (th, ph) => {
         const ux = Math.sin(th) * Math.cos(ph);
         const uy = Math.sin(th) * Math.sin(ph);
         const uz = Math.cos(th);
@@ -457,6 +481,11 @@
           <div class="formula-line">Allgemeine Formel (aus B6):  I = √(πⁿ / det A),   J = |det T| = 1</div>
           <div style="font-size:12.5px;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:7px 9px;">
             <strong>Geometrie bei a = ${fmt(s.a, 2)}:</strong> ${shapeTxt}
+          </div>
+          <div style="font-size:12px;color:#1e3a8a;background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:7px 9px;">
+            <strong>½-Regel &amp; warum T herausfällt (generisch):</strong><br/>
+            • Mischterm <code>2c₁₂·xy = c₁₂·xy + c₁₂·yx</code> symmetrisch auf <code>A₁₂ = A₂₁ = c₁₂</code> aufteilen (Faktor ½ nicht vergessen!).<br/>
+            • <code>A = Aᵀ</code> ⇒ orthogonales <code>T</code> existiert mit <code>J = |det T| = 1</code> ⇒ <code>I = ∏√(π/λ_i) = √(πⁿ / det A)</code> (nur Eigenwerte <code>λ_i &gt; 0</code> nötig!).
           </div>
           <div class="metric-row"><span class="metric-label">Kontrollergebnis (vom Blatt)</span><span class="metric-value">I(3) = 1/9 √(π³)</span></div>
         </div>
@@ -591,7 +620,7 @@
     render(canvases, s, state) {
       if (s.mode === "b7") {
         if (!state.sc3d) {
-          state.sc3d = new Scene3D(canvases.c3d, { yaw: 0.72, pitch: 0.42, baseScale: 84, target: [0, 0, 0] });
+          state.sc3d = new Scene3D(canvases.c3d, { yaw: 0.72, pitch: 0.42, baseScale: 74, target: [0, 0, 0] });
           state.sc3d.onRender = () => this.renderBloch3D(state.sc3d, s);
         }
         this.renderBloch3D(state.sc3d, s);
@@ -624,7 +653,7 @@
         const isCur = pl.axis === s.spinAxis && pl.sign === s.eigPick;
         const isOp = pl.axis === s.spinAxis;
         if (isCur) {
-          sc.addArrow([0, 0, 0], pl.p, { color: "#dc2626", lineWidth: 3.2, label: `${pl.lbl} (λ=${s.eigPick === 0 ? "+½" : "−½"})` });
+          sc.addArrow([0, 0, 0], pl.p, { color: "#dc2626", lineWidth: 3.2, label: `${pl.lbl} (${s.eigPick === 0 ? "+½" : "−½"})` });
         } else {
           sc.addPoint(pl.p, { color: isOp ? "#2563eb" : "#64748b", radius: isOp ? 5.2 : 3.8, label: pl.lbl });
         }
@@ -698,12 +727,16 @@
         <div class="gauss-step-card">
           <div style="font-size:13px;font-weight:700;">Globale Phasen-Konvention (${isZero1 ? "Sonderfall c¹ = 0" : "Beispiel-Testvektor"})</div>
           <div class="formula-line">${formulaTxt}   <span style="color:#64748b;">(kein Eigenvektor von H7)</span></div>
-          <div class="phasor-grid">
+          <div class="phasor-grid three">
             ${renderPhasorSVG(c1[0], c1[1], "Komponente 1", "#dc2626")}
             ${renderPhasorSVG(c2[0], c2[1], "Komponente 2", "#059669")}
             ${renderPhasorSVG(c3[0], c3[1], "Komponente 3", "#2563eb")}
           </div>
           <div style="font-size:12px;color:#475569;">${noteTxt}</div>
+          <div style="font-size:12px;color:#1e3a8a;background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:7px 9px;">
+            <strong>Phasenkonvention von Hand (3 Schritte):</strong><br/>
+            1. Normiere <code>v</code> auf <code>‖v‖ = 1</code>. 2. Wähle den ersten Eintrag <code>v^k ≠ 0</code> (mit <code>v^k = |v^k|e^(iα)</code>). 3. Multipliziere <strong>alle</strong> Komponenten gemeinsam mit <code>e^(−iα) = v̄^k / |v^k|</code> (Merke: <code>−1 ↦ ·(−1)</code>, <code>+i ↦ ·(−i)</code>, <code>−i ↦ ·(+i)</code> — niemals nur eine Komponente drehen!).
+          </div>
         </div>
       `;
     },
@@ -723,8 +756,8 @@
     },
     insight: (s) =>
       s.mode === "b7"
-        ? `<p><strong>B7 (Spin-½):</strong> Auf der Bloch-Kugel zeigen die Eigenvektoren von <code>S_x, S_y, S_z</code> entlang der sechs Koordinatenachsen (<code>θ_Bloch = 2·θ_Hilbert</code>, daher sitzen orthogonale Zustände <code>180°</code> gegenüber). Durch Drehen von <code>α</code> siehst du, wie die globale Phase jede Normierungskonvention festlegt.</p>`
-        : `<p><strong>Hausaufgabe 7 (Spin-1):</strong> Wie bei Spin-½ sind <code>S_x, S_y, S_z</code> unitär ineinander überführbare Darstellungen derselben Spin-Komponenten (<code>S_z</code> ist schon diagonal!). Wähle die Phase deiner normierten Eigenvektoren so, dass der erste nicht-verschwindende Eintrag positiv reell ist.</p>`
+        ? `<p><strong>B7 (Spin-½):</strong> <em>Raumisotropie:</em> Ein Stern-Gerlach-Magnet misst entlang <code>x, y, z</code> dieselben Eigenwerte <code>±½</code> — algebraisch spiegelt das unitäre Ähnlichkeit von <code>S_x, S_y, S_z</code> wider. Auf der Bloch-Kugel (<code>θ_Bloch = 2·θ_Hilbert</code>) sitzen orthogonale Zustände <code>180°</code> gegenüber.</p>`
+        : `<p><strong>Hausaufgabe 7 (Spin-1):</strong> Wie bei Spin-½ sind <code>S_x, S_y, S_z</code> wegen Raumisotropie unitär ähnlich und besitzen alle dasselbe reelle Spektrum (da <code>S_z</code> schon diagonal ist, siehst du die erwarteten Eigenwerte sofort als Check!). Wähle die globale Phase so, dass der erste nicht-verschwindende Eintrag positiv reell ist.</p>`
   };
 
   global.Blatt08Advanced = [

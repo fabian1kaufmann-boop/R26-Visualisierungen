@@ -265,6 +265,19 @@
 
   function renderActive() {
     updateMetaText();
+    const panels =
+      typeof activeMod.panels === "function"
+        ? activeMod.panels(activeParams)
+        : activeMod.panels;
+    const cards = stageEl.querySelectorAll(".panel-card");
+    if (panels && cards.length === panels.length) {
+      panels.forEach((p, i) => {
+        const tEl = cards[i].querySelector(".panel-title");
+        const cEl = cards[i].querySelector(".panel-caption");
+        if (tEl) tEl.textContent = p.title;
+        if (cEl) cEl.textContent = p.caption;
+      });
+    }
     activeMod.render(activeCanvases, activeParams, activeState, () => {
       syncControlsFromParams();
       renderActive();
@@ -290,6 +303,9 @@
     buildStage();
     buildControls();
     renderActive();
+    window.scrollTo({ top: 0, behavior: "instant" });
+    const mainEl = document.querySelector(".main");
+    if (mainEl) mainEl.scrollTop = 0;
   }
 
   window.addEventListener("resize", () => {
