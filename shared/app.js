@@ -202,9 +202,10 @@
           let cur = activeParams[key] + ((hi - lo) / 6.0) * dt;
           if (cur > hi) cur = lo + (cur - hi);
           const step = animDef.step || 0.01;
+          const isInt = Number.isInteger(animDef.step) && animDef.step >= 1;
           activeParams[key] = Math.min(hi, Math.max(lo, cur));
           const valEl = document.getElementById(`val-${key}`);
-          if (valEl) valEl.textContent = animDef.hideValue ? (animDef.hiddenText || "aktiv") : Number(activeParams[key]).toFixed(2);
+          if (valEl) valEl.textContent = animDef.hideValue ? (animDef.hiddenText || "aktiv") : isInt ? Math.round(activeParams[key]).toString() : Number(activeParams[key]).toFixed(2);
           const inpEl = document.getElementById(`ctrl-${key}`);
           if (inpEl) inpEl.value = activeParams[key];
           renderActive();
@@ -228,8 +229,9 @@
         lbl.textContent = d.label;
         const val = document.createElement("span");
         val.className = "control-val";
+        const isInt = Number.isInteger(d.step) && d.step >= 1;
         val.id = `val-${key}`;
-        val.textContent = d.hideValue ? (d.hiddenText || "aktiv") : Number(activeParams[key]).toFixed(2);
+        val.textContent = d.hideValue ? (d.hiddenText || "aktiv") : isInt ? Math.round(activeParams[key]).toString() : Number(activeParams[key]).toFixed(2);
         head.appendChild(lbl);
         head.appendChild(val);
 
@@ -243,7 +245,7 @@
         inp.addEventListener("input", () => {
           stopAnim();
           activeParams[key] = parseFloat(inp.value);
-          val.textContent = d.hideValue ? (d.hiddenText || "aktiv") : Number(activeParams[key]).toFixed(2);
+          val.textContent = d.hideValue ? (d.hiddenText || "aktiv") : isInt ? Math.round(activeParams[key]).toString() : Number(activeParams[key]).toFixed(2);
           renderActive();
           syncControlsFromParams();
         });
@@ -311,12 +313,13 @@
       const key = d.alias || d.key;
       const inp = document.getElementById(`ctrl-${key}`);
       const val = document.getElementById(`val-${key}`);
+      const isInt = Number.isInteger(d.step) && d.step >= 1;
       if (inp) {
         inp.min = d.min;
         inp.max = d.max;
         inp.value = activeParams[key];
       }
-      if (val) val.textContent = d.hideValue ? (d.hiddenText || "aktiv") : Number(activeParams[key]).toFixed(2);
+      if (val) val.textContent = d.hideValue ? (d.hiddenText || "aktiv") : isInt ? Math.round(activeParams[key]).toString() : Number(activeParams[key]).toFixed(2);
     }
   }
 
@@ -354,8 +357,12 @@
         if (cEl) cEl.textContent = p.caption;
       });
     }
-    activeMod.render(activeCanvases, activeParams, activeState, () => {
-      syncControlsFromParams();
+    activeMod.render(activeCanvases, activeParams, activeState, (opts) => {
+      if (opts === true || (opts && opts.rebuildControls)) {
+        buildControls();
+      } else {
+        syncControlsFromParams();
+      }
       renderActive();
     });
     readoutEl.innerHTML = activeMod.readout(activeParams, activeState);

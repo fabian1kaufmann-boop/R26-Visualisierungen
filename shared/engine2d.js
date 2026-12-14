@@ -147,10 +147,12 @@
       ctx.font = "11px Segoe UI, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "top";
-      for (let x = Math.ceil(this.xMin / xStep) * xStep; x <= this.xMax + 1e-9; x += xStep) {
-        const [px] = this.toPx(x, 0, m);
-        const txt = Math.abs(x) < 1e-9 ? "0" : Number(x.toFixed(2)).toString();
-        ctx.fillText(txt, px, oy + plotH + 5);
+      if (!opts.hideXTicks) {
+        for (let x = Math.ceil(this.xMin / xStep) * xStep; x <= this.xMax + 1e-9; x += xStep) {
+          const [px] = this.toPx(x, 0, m);
+          const txt = opts.xTickFmt ? opts.xTickFmt(x) : Math.abs(x) < 1e-9 ? "0" : Number(x.toFixed(2)).toString();
+          if (txt !== "") ctx.fillText(txt, px, oy + plotH + 5);
+        }
       }
 
       ctx.textAlign = "right";
@@ -331,7 +333,12 @@
         if (opts.labelPos !== "mid" && lx + tw > m.w - 6) {
           lx = Math.max(6, x2 - tw - 8);
         }
-        ctx.fillText(opts.label, lx, anchorY + off[1]);
+        const ly = anchorY + off[1];
+        ctx.lineJoin = "round";
+        ctx.lineWidth = 3.2;
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+        ctx.strokeText(opts.label, lx, ly);
+        ctx.fillText(opts.label, lx, ly);
       }
       ctx.restore();
     }
@@ -371,11 +378,20 @@
       ctx.clip();
 
       ctx.beginPath();
-      const p0 = this.toPx(pts[0][0], pts[0][1], m);
-      ctx.moveTo(p0[0], p0[1]);
-      for (let i = 1; i < pts.length; i++) {
-        const pi = this.toPx(pts[i][0], pts[i][1], m);
-        ctx.lineTo(pi[0], pi[1]);
+      let penDown = false;
+      for (let i = 0; i < pts.length; i++) {
+        const pt = pts[i];
+        if (!pt || !Number.isFinite(pt[0]) || !Number.isFinite(pt[1])) {
+          penDown = false;
+          continue;
+        }
+        const pi = this.toPx(pt[0], pt[1], m);
+        if (!penDown) {
+          ctx.moveTo(pi[0], pi[1]);
+          penDown = true;
+        } else {
+          ctx.lineTo(pi[0], pi[1]);
+        }
       }
       if (opts.closed) ctx.closePath();
       if (opts.fill) {
@@ -393,6 +409,7 @@
         for (let i = 0; i < segCount; i++) {
           const a = pts[i];
           const b = pts[(i + 1) % pts.length];
+          if (!a || !b || !Number.isFinite(a[0]) || !Number.isFinite(a[1]) || !Number.isFinite(b[0]) || !Number.isFinite(b[1])) continue;
           const [ax, ay] = this.toPx(a[0], a[1], m);
           const [bx, by] = this.toPx(b[0], b[1], m);
           const dist = Math.hypot(bx - ax, by - ay);
@@ -414,6 +431,7 @@
     }
 
     drawPoint(m, p, opts = {}) {
+      if (!p || !Number.isFinite(p[0]) || !Number.isFinite(p[1])) return;
       const { ctx, ox, oy, plotW, plotH } = m;
       const [px, py] = this.toPx(p[0], p[1], m);
       ctx.save();
@@ -436,23 +454,30 @@
         const tw = ctx.measureText(opts.label).width;
         let lx = px + off[0];
         if (lx + tw > m.w - 6) lx = Math.max(6, px - tw - 8);
-        ctx.fillText(opts.label, lx, py + off[1]);
+        const ly = py + off[1];
+        ctx.lineJoin = "round";
+        ctx.lineWidth = 3.2;
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+        ctx.strokeText(opts.label, lx, ly);
+        ctx.fillText(opts.label, lx, ly);
       }
       ctx.restore();
     }
 
     drawFilledBand(m, pts, opts = {}) {
       if (!pts || pts.length < 3) return;
+      const valid = pts.filter((pt) => pt && Number.isFinite(pt[0]) && Number.isFinite(pt[1]));
+      if (valid.length < 3) return;
       const { ctx, ox, oy, plotW, plotH } = m;
       ctx.save();
       ctx.beginPath();
       ctx.rect(ox, oy, plotW, plotH);
       ctx.clip();
       ctx.beginPath();
-      const p0 = this.toPx(pts[0][0], pts[0][1], m);
+      const p0 = this.toPx(valid[0][0], valid[0][1], m);
       ctx.moveTo(p0[0], p0[1]);
-      for (let i = 1; i < pts.length; i++) {
-        const pi = this.toPx(pts[i][0], pts[i][1], m);
+      for (let i = 1; i < valid.length; i++) {
+        const pi = this.toPx(valid[i][0], valid[i][1], m);
         ctx.lineTo(pi[0], pi[1]);
       }
       ctx.closePath();
